@@ -35,9 +35,9 @@ import net.minecraft.util.Timer;
 import net.minecraft.util.Util;
 import org.apache.commons.lang3.SystemUtils;
 import org.lwjgl.Sys;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.Display;
+import com.glideclient.lwjgl.input.Keyboard;
+import com.glideclient.lwjgl.input.Mouse;
+import com.glideclient.lwjgl.opengl.Display;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -126,7 +126,7 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
     	Glide.getInstance().start();
     }
     
-	@Redirect(method = "runTick", at = @At(value = "INVOKE", target = "Lorg/lwjgl/input/Mouse;next()Z"))
+    @Redirect(method = "runTick", at = @At(value = "INVOKE", target = "Lcom/glideclient/lwjgl/input/Mouse;next()Z"))
 	public boolean nextMouse() {
 		
 		boolean next = Mouse.next();
@@ -245,7 +245,7 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
     	}
     }
     
-	@Redirect(method = "createDisplay", at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/Display;setTitle(Ljava/lang/String;)V"))
+	@Redirect(method = "createDisplay", at = @At(value = "INVOKE", target = "Lcom/glideclient/lwjgl/opengl/Display;setTitle(Ljava/lang/String;)V"))
 	public void overrideTitle(String title) {
         Display.setTitle(String.format("%sClient v%s (%s) for %s", GlideMeta.CLIENT_NAME, GlideMeta.VERSION_NUMBER, GlideMeta.VERSION_IDENTIFIER, title));
 	}
@@ -257,7 +257,7 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
     	}
     }
     
-	@Redirect(method = "runTick", at = @At(value = "INVOKE", target = "Lorg/lwjgl/input/Mouse;getEventDWheel()I"))
+	@Redirect(method = "runTick", at = @At(value = "INVOKE", target = "Lcom/glideclient/lwjgl/input/Mouse;getEventDWheel()I"))
 	public int onScroll() {
 		
 		int dWheel = Mouse.getEventDWheel();
@@ -386,7 +386,7 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
         return new GuiScreenWorking();
     }
     
-    @Inject(method = "toggleFullscreen", at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/Display;setFullscreen(Z)V", remap = false))
+    @Inject(method = "toggleFullscreen", at = @At(value = "INVOKE", target = "Lcom/glideclient/lwjgl/opengl/Display;setFullscreen(Z)V", remap = false))
     private void resolveScreenState(CallbackInfo ci) {
         if (!this.fullscreen && SystemUtils.IS_OS_WINDOWS) {
             Display.setResizable(false);

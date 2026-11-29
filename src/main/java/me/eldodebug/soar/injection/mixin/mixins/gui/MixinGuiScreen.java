@@ -5,7 +5,7 @@ import java.io.IOException;
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.management.mods.impl.InternalSettingsMod;
 import me.eldodebug.soar.utils.Sound;
-import org.lwjgl.input.Keyboard;
+import com.glideclient.lwjgl.input.Keyboard;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;

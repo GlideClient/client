@@ -1,7 +1,7 @@
 package me.eldodebug.soar.injection.mixin.mixins.settings;
 
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
+import com.glideclient.lwjgl.input.Keyboard;
+import com.glideclient.lwjgl.input.Mouse;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 
