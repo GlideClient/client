@@ -1,0 +1,27 @@
+ext {
+    lwjgl3Version = '3.4.3'
+
+    lwjgl3Modules = [
+            'nanovg',
+            'opencl',
+            'stb',
+            'tinyfd',
+            'sdl'
+    ]
+
+    lwjgl3NativeModules = [
+            'nanovg',
+            'stb',
+            'sdl'
+    ]
+
+    lwjgl3NativeClassifiers = [
+            'natives-linux',
+            'natives-linux-arm64',
+            'natives-windows-arm64',
+            'natives-windows-x86',
+            'natives-windows',
+            'natives-macos-arm64',
+            'natives-macos'
+    ]
+}

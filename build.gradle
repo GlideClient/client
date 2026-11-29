@@ -1,22 +1,9 @@
-buildscript {
-    repositories {
-        mavenCentral()
-        gradlePluginPortal()
-        maven { name = "forge"; url = "https://maven.minecraftforge.net" }
-        maven { name = "sponge"; url = "https://repo.spongepowered.org/maven" }
-        maven { name = "jitpack"; url = "https://jitpack.io" }
-    }
-    dependencies {
-        classpath 'com.github.glideclient:ForgeGradle:2.1-SNAPSHOT'
-        classpath "com.github.glideclient:MixinGradle:0.6-SNAPSHOT"
-        classpath "com.github.johnrengelman.shadow:com.github.johnrengelman.shadow.gradle.plugin:6.1.0"
-    }
+plugins {
+    id 'net.minecraftforge.gradle.tweaker-client'
+    id 'org.spongepowered.mixin'
+    id 'com.github.johnrengelman.shadow' version '6.1.0'
+    id 'java'
 }
-
-apply plugin: 'net.minecraftforge.gradle.tweaker-client'
-apply plugin: 'org.spongepowered.mixin'
-apply plugin: 'com.github.johnrengelman.shadow'
-apply plugin: 'java'
 
 System.setProperty("forgegradle.extraction.enabled", "false")
 
@@ -92,10 +79,8 @@ dependencies {
         exclude module: 'commons-io'
     }
 
-    // LWJGL 3 nanovg
-    embed(files('libs/lwjgl-soar.jar'))
-    embed(files('libs/lwjgl-tinyfd.jar'))
-    embed(files('libs/lwjgl-soar-natives.jar'))
+//     LWJGL 3 nanovg
+    embed project(path: ':lwjgl3-compat', configuration: 'lwjgl3ShadowElements')
 
     // Hardware info
     embed('com.github.oshi:oshi-core:6.9.0') {
@@ -113,7 +98,7 @@ mixin {
 // fix fucky Shadow + FG issues
 afterEvaluate {
     tasks.named("runClient").configure {
-        classpath = configurations.embed + classpath 
+        classpath = configurations.embed + classpath
     }
 }
 

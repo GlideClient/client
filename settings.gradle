@@ -1,2 +1,37 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+
+        maven {
+            name = 'forge'
+            url = 'https://maven.minecraftforge.net'
+        }
+
+        maven {
+            name = 'sponge'
+            url = 'https://repo.spongepowered.org/maven'
+        }
+
+        maven {
+            name = 'jitpack'
+            url = 'https://jitpack.io'
+        }
+    }
+
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == 'net.minecraftforge.gradle.tweaker-client') {
+                useModule('com.github.glideclient:ForgeGradle:2.1-SNAPSHOT')
+            }
+
+            if (requested.id.id == 'org.spongepowered.mixin') {
+                useModule('com.github.glideclient:MixinGradle:0.6-SNAPSHOT')
+            }
+        }
+    }
+}
+
 rootProject.name = 'Client'
 
+include 'lwjgl3-compat'
