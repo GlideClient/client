@@ -1,0 +1,57 @@
+plugins {
+    id 'java'
+    id 'com.github.johnrengelman.shadow'
+}
+
+apply from: rootProject.file('gradle/lwjgl3-compat/modules.gradle')
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    lwjgl3Bundle
+    lwjgl3ShadowElements
+}
+
+configurations.lwjgl3ShadowElements {
+    canBeConsumed = true
+    canBeResolved = false
+}
+
+artifacts {
+    lwjgl3ShadowElements tasks.named('shadowJar')
+}
+
+dependencies {
+    lwjgl3Bundle "org.lwjgl:lwjgl:${lwjgl3Version}"
+
+    lwjgl3Modules.each { module ->
+        lwjgl3Bundle "org.lwjgl:lwjgl-${module}:${lwjgl3Version}"
+    }
+
+    lwjgl3NativeClassifiers.each { classifier ->
+        lwjgl3Bundle "org.lwjgl:lwjgl:${lwjgl3Version}:${classifier}"
+    }
+
+    lwjgl3NativeModules.each { module ->
+        lwjgl3NativeClassifiers.each { classifier ->
+            lwjgl3Bundle "org.lwjgl:lwjgl-${module}:${lwjgl3Version}:${classifier}"
+        }
+    }
+}
+
+tasks.named('shadowJar') {
+    configurations = [project.configurations.lwjgl3Bundle]
+
+    archiveBaseName.set('lwjgl3-compat')
+    archiveClassifier.set('')
+    relocate 'org.lwjgl.BufferUtils', 'org.lwjgl3.BufferUtils'
+    relocate 'org.lwjgl.PointerBuffer', 'org.lwjgl3.PointerBuffer'
+
+    exclude 'META-INF/versions/**'
+}
+
+tasks.named('jar') {
+    archiveClassifier.set('plain')
+}
