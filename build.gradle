@@ -25,7 +25,11 @@ minecraft {
     tweakClass = "me.eldodebug.soar.injection.mixin.GlideTweaker"
     runDir = "run"
     mappings = "stable_22"
+    
     clientJvmArgs = ["-XX:-DisableExplicitGC"]
+    if (System.getProperty("os.name").toLowerCase().contains("mac")) {
+        clientJvmArgs += ["-XstartOnFirstThread"]
+    }
     makeObfSourceJar = false
 
     // mac arm64 support

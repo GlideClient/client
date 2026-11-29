@@ -2,14 +2,19 @@ package com.glideclient.lwjgl.opengl;
 
 import com.glideclient.lwjgl.input.Keyboard;
 import com.glideclient.lwjgl.input.Mouse;
+import me.eldodebug.soar.logger.GlideLogger;
 import org.lwjgl.LWJGLException;
 import org.lwjgl3.PointerBuffer;
 import org.lwjgl.opengl.ContextAttribs;
 import org.lwjgl.opengl.GLContext;
 import org.lwjgl.opengl.PixelFormat;
+import org.lwjgl.sdl.SDLHints;
+import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDL_DisplayMode;
 import org.lwjgl.sdl.SDL_Event;
+import org.lwjgl.system.JNI;
 import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.macosx.ObjCRuntime;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -34,8 +39,14 @@ public final class Display {
 
     private static void ensureVideo() {
         if (!videoInitialized) {
+            org.lwjgl.Sys.initialize();
+            SDLHints.SDL_SetHint(SDLHints.SDL_HINT_MAC_BACKGROUND_APP, "0");
+            SDLHints.SDL_SetHint(SDLHints.SDL_HINT_MAC_PRESS_AND_HOLD, "0");
+            SDLHints.SDL_SetHint(SDLHints.SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, "1");
+            SDLHints.SDL_SetHint(SDLHints.SDL_HINT_VIDEO_MAC_FULLSCREEN_MENU_VISIBILITY, "1");
             if (!SDL_Init(SDL_INIT_VIDEO))
                 throw new IllegalStateException("Unable to initialize SDL video: " + org.lwjgl.sdl.SDLError.SDL_GetError());
+            activateMacOSApp();
             videoInitialized = true;
         }
     }
@@ -71,7 +82,61 @@ public final class Display {
         }
         SDL_GL_SetSwapInterval(vsync ? 1 : 0);
         applyIcon();
+        SDL_ShowWindow(windowHandle);
+        SDL_RaiseWindow(windowHandle);
+        activateMacOSApp();
+        active = true;
         resized = true;
+    }
+
+    private static void activateMacOSApp() {
+        if (!System.getProperty("os.name", "").toLowerCase().contains("mac")) return;
+        try {
+            long objc_msgSend = ObjCRuntime.getLibrary().getFunctionAddress("objc_msgSend");
+            long nsAppClass = ObjCRuntime.objc_getClass("NSApplication");
+            if (nsAppClass == 0L) return;
+            long nsApp = JNI.invokePPP(nsAppClass, ObjCRuntime.sel_registerName("sharedApplication"), objc_msgSend);
+            if (nsApp == 0L) return;
+
+            String appClassName = ObjCRuntime.object_getClassName(nsApp);
+            long policyBefore = JNI.invokePPP(nsApp, ObjCRuntime.sel_registerName("activationPolicy"), objc_msgSend);
+            boolean activeBefore = JNI.invokePPZ(nsApp, ObjCRuntime.sel_registerName("isActive"), objc_msgSend);
+
+            if (policyBefore != 0L) {
+                JNI.invokePPPZ(nsApp, ObjCRuntime.sel_registerName("setActivationPolicy:"), 0L, objc_msgSend);
+            }
+            long mainMenu = JNI.invokePPP(nsApp, ObjCRuntime.sel_registerName("mainMenu"), objc_msgSend);
+            if (mainMenu == 0L) {
+                long nsMenuClass = ObjCRuntime.objc_getClass("NSMenu");
+                long nsMenuItemClass = ObjCRuntime.objc_getClass("NSMenuItem");
+                if (nsMenuClass != 0L && nsMenuItemClass != 0L) {
+                    long selAlloc = ObjCRuntime.sel_registerName("alloc");
+                    long selInit = ObjCRuntime.sel_registerName("init");
+                    long selAddItem = ObjCRuntime.sel_registerName("addItem:");
+                    long selSetSubmenu = ObjCRuntime.sel_registerName("setSubmenu:");
+
+                    mainMenu = JNI.invokePPP(JNI.invokePPP(nsMenuClass, selAlloc, objc_msgSend), selInit, objc_msgSend);
+                    long appMenuItem = JNI.invokePPP(JNI.invokePPP(nsMenuItemClass, selAlloc, objc_msgSend), selInit, objc_msgSend);
+                    long appMenu = JNI.invokePPP(JNI.invokePPP(nsMenuClass, selAlloc, objc_msgSend), selInit, objc_msgSend);
+                    JNI.invokePPPV(appMenuItem, selSetSubmenu, appMenu, objc_msgSend);
+                    JNI.invokePPPV(mainMenu, selAddItem, appMenuItem, objc_msgSend);
+                    JNI.invokePPPV(nsApp, ObjCRuntime.sel_registerName("setMainMenu:"), mainMenu, objc_msgSend);
+                }
+            }
+            JNI.invokePPV(nsApp, ObjCRuntime.sel_registerName("finishLaunching"), objc_msgSend);
+            JNI.invokePPV(nsApp, ObjCRuntime.sel_registerName("activate"), objc_msgSend);
+            JNI.invokePPV(nsApp, ObjCRuntime.sel_registerName("activateIgnoringOtherApps:"), true, objc_msgSend);
+
+            long policyAfter = JNI.invokePPP(nsApp, ObjCRuntime.sel_registerName("activationPolicy"), objc_msgSend);
+            boolean activeAfter = JNI.invokePPZ(nsApp, ObjCRuntime.sel_registerName("isActive"), objc_msgSend);
+            GlideLogger.info("[Display/macOS] appClass=" + appClassName
+                    + " policy=" + policyBefore + "->" + policyAfter
+                    + " active=" + activeBefore + "->" + activeAfter
+                    + " mainMenu=" + mainMenu
+                    + " thread=" + Thread.currentThread().getName());
+        } catch (Throwable t) {
+            GlideLogger.error("[Display/macOS] Failed to activate NSApplication", t);
+        }
     }
 
     public static void update() {
@@ -87,9 +152,21 @@ public final class Display {
                     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
                         width = event.window().data1(); height = event.window().data2(); resized = true; break;
                     case SDL_EVENT_WINDOW_FOCUS_GAINED:
-                    case SDL_EVENT_WINDOW_RESTORED: active = true; break;
+                    case SDL_EVENT_WINDOW_RESTORED:
+                        active = true;
+                        Mouse.onFocusChanged(true);
+                        break;
                     case SDL_EVENT_WINDOW_FOCUS_LOST:
-                    case SDL_EVENT_WINDOW_MINIMIZED: active = false; break;
+                    case SDL_EVENT_WINDOW_MINIMIZED:
+                        active = false;
+                        Keyboard.clearKeyStates();
+                        Mouse.onFocusChanged(false);
+                        break;
+                    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+                        if (!active || (SDL_GetWindowFlags(windowHandle) & SDL_WINDOW_INPUT_FOCUS) == 0) {
+                            SDL_RaiseWindow(windowHandle);
+                        }
+                        break;
                 }
                 Keyboard.handle(event);
                 Mouse.handle(event);
@@ -109,7 +186,11 @@ public final class Display {
 
     public static void destroy() {
         if (glContext != NO_HANDLE) { SDL_GL_DestroyContext(glContext); glContext = NO_HANDLE; }
-        if (windowHandle != NO_HANDLE) { SDL_DestroyWindow(windowHandle); windowHandle = NO_HANDLE; }
+        if (windowHandle != NO_HANDLE) {
+            SDLKeyboard.SDL_StopTextInput(windowHandle);
+            SDL_DestroyWindow(windowHandle);
+            windowHandle = NO_HANDLE;
+        }
         if (videoInitialized) { SDL_Quit(); videoInitialized = false; }
     }
 
@@ -158,7 +239,13 @@ public final class Display {
         }
     }
 
-    public static void setFullscreen(boolean enabled) { if (isCreated()) SDL_SetWindowFullscreen(windowHandle, enabled); }
+    public static void setFullscreen(boolean enabled) {
+        if (!isCreated()) return;
+        if (enabled) {
+            SDL_SetWindowFullscreenMode(windowHandle, null);
+        }
+        SDL_SetWindowFullscreen(windowHandle, enabled);
+    }
     public static boolean isActive() { return isCreated() && active; }
     public static boolean isCreated() { return windowHandle != NO_HANDLE; }
     public static boolean exists() { return isCreated(); }

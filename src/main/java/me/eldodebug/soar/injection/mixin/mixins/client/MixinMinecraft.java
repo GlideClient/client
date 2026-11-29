@@ -34,7 +34,7 @@ import net.minecraft.util.Session;
 import net.minecraft.util.Timer;
 import net.minecraft.util.Util;
 import org.apache.commons.lang3.SystemUtils;
-import org.lwjgl.Sys;
+import com.glideclient.lwjgl.Sys;
 import com.glideclient.lwjgl.input.Keyboard;
 import com.glideclient.lwjgl.input.Mouse;
 import com.glideclient.lwjgl.opengl.Display;

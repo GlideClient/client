@@ -23,7 +23,7 @@ import org.apache.http.impl.client.HttpClients;
 import me.eldodebug.soar.logger.GlideLogger;
 import me.eldodebug.soar.utils.file.filter.PngFileFilter;
 import me.eldodebug.soar.utils.file.filter.SoundFileFilter;
-import org.lwjgl.Sys;
+import com.glideclient.lwjgl.Sys;
 
 public class FileUtils {
 

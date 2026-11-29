@@ -5,6 +5,7 @@ import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDL_Event;
 
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Queue;
 
 import static org.lwjgl.sdl.SDLEvents.*;
@@ -26,6 +27,10 @@ public final class Keyboard {
             case SDL_EVENT_KEY_DOWN:
             case SDL_EVENT_KEY_UP: {
                 boolean pressed = event.type() == SDL_EVENT_KEY_DOWN;
+
+                if (pressed && event.key().repeat() && !repeatEventsEnabled) {
+                    break;
+                }
 
                 int lwjglKey = mapKey(event.key().scancode());
 
@@ -64,6 +69,7 @@ public final class Keyboard {
     private static boolean currentState;
     private static char currentCharacter;
     private static boolean repeatEvent;
+    private static boolean repeatEventsEnabled;
 
     public static boolean next() {
         KeyEvent e = eventQueue.poll();
@@ -489,13 +495,22 @@ public final class Keyboard {
     }
 
     public static void enableRepeatEvents(boolean b) {
-        repeatEvent = b;
+        repeatEventsEnabled = b;
 
-        if (repeatEvent && Display.isCreated()) {
+        if (!Display.isCreated()) return;
+        if (b) {
             SDLKeyboard.SDL_StartTextInput(Display.getWindow());
-        } else if (Display.isCreated()) {
+        } else {
             SDLKeyboard.SDL_StopTextInput(Display.getWindow());
         }
+    }
+
+    public static boolean areRepeatEventsEnabled() {
+        return repeatEventsEnabled;
+    }
+
+    public static void clearKeyStates() {
+        Arrays.fill(keyStates, false);
     }
 
     private static class KeyEvent {

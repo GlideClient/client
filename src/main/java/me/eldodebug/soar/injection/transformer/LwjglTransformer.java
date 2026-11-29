@@ -50,6 +50,21 @@ public class LwjglTransformer implements IClassTransformer {
             return writer.toByteArray();
         }
 
+        if ("org.lwjgl.MacOSXSysImplementation".equals(name)) {
+            ClassReader reader = new ClassReader(basicClass);
+            ClassNode node = new ClassNode();
+            reader.accept(node, 0);
+            for (MethodNode method : node.methods) {
+                if ("<clinit>".equals(method.name)) {
+                    method.instructions.clear();
+                    method.instructions.add(new InsnNode(Opcodes.RETURN));
+                }
+            }
+            ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+            node.accept(writer);
+            return writer.toByteArray();
+        }
+
         if (name != null && !name.startsWith("org.lwjgl.") && !name.startsWith("com.glideclient.")) {
             ClassNode node = new ClassNode();
             new ClassReader(basicClass).accept(node, 0);
@@ -129,6 +144,7 @@ public class LwjglTransformer implements IClassTransformer {
     private static String mapInternal(String name) {
         if (name == null) return null;
         switch (name) {
+            case "org/lwjgl/Sys": return "com/glideclient/lwjgl/Sys";
             case "org/lwjgl/input/Keyboard": return "com/glideclient/lwjgl/input/Keyboard";
             case "org/lwjgl/input/Mouse": return "com/glideclient/lwjgl/input/Mouse";
             case "org/lwjgl/opengl/Display": return "com/glideclient/lwjgl/opengl/Display";
@@ -140,6 +156,7 @@ public class LwjglTransformer implements IClassTransformer {
     private static String mapDescriptor(String descriptor) {
         if (descriptor == null) return null;
         return descriptor
+                .replace("Lorg/lwjgl/Sys;", "Lcom/glideclient/lwjgl/Sys;")
                 .replace("Lorg/lwjgl/input/Keyboard;", "Lcom/glideclient/lwjgl/input/Keyboard;")
                 .replace("Lorg/lwjgl/input/Mouse;", "Lcom/glideclient/lwjgl/input/Mouse;")
                 .replace("Lorg/lwjgl/opengl/Display;", "Lcom/glideclient/lwjgl/opengl/Display;")

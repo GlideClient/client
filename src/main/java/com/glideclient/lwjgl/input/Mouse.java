@@ -8,6 +8,7 @@ import java.util.Queue;
 
 import static org.lwjgl.sdl.SDLEvents.*;
 import static org.lwjgl.sdl.SDLMouse.*;
+import static org.lwjgl.sdl.SDLVideo.*;
 
 public final class Mouse {
 
@@ -173,13 +174,13 @@ public final class Mouse {
 
     public static int getDX() {
         int dx = (int) motionDX;
-        motionDX = 0;
+        motionDX -= dx;
         return dx;
     }
 
     public static int getDY() {
         int dy = (int) -motionDY;
-        motionDY = 0;
+        motionDY += dy;
         return dy;
     }
 
@@ -193,7 +194,32 @@ public final class Mouse {
 
     public static void setGrabbed(boolean grab) {
         grabbed = grab;
-        SDL_SetWindowRelativeMouseMode(Display.getWindow(), grab);
+        if (!Display.isCreated()) return;
+        long window = Display.getWindow();
+        SDL_SetWindowMouseGrab(window, grab);
+        SDL_SetWindowRelativeMouseMode(window, grab);
+        motionDX = 0;
+        motionDY = 0;
+    }
+
+    public static void onFocusChanged(boolean focused) {
+        if (!Display.isCreated()) return;
+        long window = Display.getWindow();
+        if (focused && grabbed) {
+            SDL_SetWindowMouseGrab(window, true);
+            SDL_SetWindowRelativeMouseMode(window, true);
+            motionDX = 0;
+            motionDY = 0;
+        } else if (!focused) {
+            SDL_SetWindowMouseGrab(window, false);
+            SDL_SetWindowRelativeMouseMode(window, false);
+            for (int i = 0; i < buttonStates.length; i++) {
+                buttonStates[i] = false;
+            }
+            anyButtonDown = false;
+            motionDX = 0;
+            motionDY = 0;
+        }
     }
 
     public static boolean isGrabbed() {
@@ -201,6 +227,7 @@ public final class Mouse {
     }
 
     public static void setCursorPosition(int newX, int newY) {
+        if (!Display.isCreated()) return;
         int sdlY = Display.getHeight() - newY;
         SDL_WarpMouseInWindow(Display.getWindow(), newX, sdlY);
         x = newX;
