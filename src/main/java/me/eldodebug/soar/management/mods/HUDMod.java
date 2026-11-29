@@ -24,30 +24,9 @@ public class HUDMod extends Mod {
 	private float scale;
 	private boolean dragging, draggable;
 
-	public HUDMod(TranslateText nameTranslate, TranslateText descriptionText) {
-		super(nameTranslate, descriptionText, ModCategory.HUD);
 
-		this.x = 100;
-		this.y = 100;
-		this.width = 100;
-		this.height = 100;
-		this.scale = 1.0F;
-		this.draggable = true;
-	}
-
-	public HUDMod(TranslateText nameTranslate, TranslateText descriptionText, String alias) {
-		super(nameTranslate, descriptionText, ModCategory.HUD, alias);
-
-		this.x = 100;
-		this.y = 100;
-		this.width = 100;
-		this.height = 100;
-		this.scale = 1.0F;
-		this.draggable = true;
-	}
-
-	public HUDMod(TranslateText nameTranslate, TranslateText descriptionText, String alias, boolean restricted) {
-		super(nameTranslate, descriptionText, ModCategory.HUD, alias, restricted);
+	public HUDMod(String icon, TranslateText nameTranslate, TranslateText descriptionText, String alias, boolean restricted) {
+		super(icon, nameTranslate, descriptionText, ModCategory.HUD, alias, restricted);
 
 		this.x = 100;
 		this.y = 100;
@@ -197,8 +176,7 @@ public class HUDMod extends Mod {
 		float x = this.x + (addX * scale);
 		float y = this.y + (addY * scale);
 
-//		if (isBlur) ShBlur.getInstance().drawBlur(x,y,lastWidth,lastHeight,radius);
-		if (isBlur) Blur.drawBlur(x,y,lastWidth,lastHeight,radius);
+		if (isBlur && !(mc.currentScreen instanceof GuiEditHUD)) Blur.drawBlurMod(x,y,lastWidth,lastHeight,radius);
 
 		if(isNormal || isVanilla || isShadow || isDark || isLight || isModern) {
 			nvg.drawShadow(x, y, lastWidth, lastHeight, radius - 0.75F);
@@ -207,7 +185,7 @@ public class HUDMod extends Mod {
 		}else if(isOutline || isOutlineGlow) {
 			if(isOutline) {
 				nvg.drawShadow(x - 2, y - 2, lastWidth + 4, lastHeight + 4, radius + 2);
-			}else if(isOutlineGlow) {
+			}else {
 				nvg.drawGradientShadow(x - 2, y - 2, lastWidth + 4, lastHeight + 4, radius + 2, currentColor.getColor1(), currentColor.getColor2());
 			}
 		}

@@ -51,9 +51,6 @@ public class NanoVGManager {
     private final FloatBuffer f4Buff = MemoryUtil.memAllocFloat(4);
     private final IntBuffer i1buff1 = MemoryUtil.memAllocInt(1);
     private final IntBuffer i1buff2 = MemoryUtil.memAllocInt(1);
-    private final FloatBuffer f1Buff1 = MemoryUtil.memAllocFloat(1);
-    private final FloatBuffer f1Buff2 = MemoryUtil.memAllocFloat(1);
-
     private final CircQueue<NVGColor> colorQueue = new CircQueue<>(NVGColor.calloc(), NVGColor.calloc(), NVGColor.calloc(), NVGColor.calloc());
     private final CircQueue<NVGPaint> paintQueue = new CircQueue<>(NVGPaint.calloc(), NVGPaint.calloc(), NVGPaint.calloc(), NVGPaint.calloc());
 
@@ -88,8 +85,6 @@ public class NanoVGManager {
         MemoryUtil.memFree(f4Buff);
         MemoryUtil.memFree(i1buff1);
         MemoryUtil.memFree(i1buff2);
-        MemoryUtil.memFree(f1Buff1);
-        MemoryUtil.memFree(f1Buff2);
     }
 
     public NVGColor getColor(Color color) {
@@ -518,6 +513,24 @@ public class NanoVGManager {
         NanoVG.nvgFontBlur(nvg, 0f);
     }
 
+    public void drawTextWithShadow(String text, float x, float y, int color, float blurRadius, float size, Font font) {
+        save();
+        fontBlur(blurRadius);
+        drawText(text, x, y, 0x62000000, size, font);
+        fontBlur(0);
+        restore();
+        drawText(text, x, y, color, size, font);
+    }
+
+    public void drawCenteredTextWithShadow(String text, float x, float y, int color, float blurRadius, float size, Font font) {
+        save();
+        fontBlur(blurRadius);
+        drawCenteredText(text, x, y, 0x62000000, size, font);
+        fontBlur(0);
+        restore();
+        drawCenteredText(text, x, y, color, size, font);
+    }
+
     public void drawTextGlowing(String text, float x, float y, Color color, float blurRadius, float size, Font font) {
         drawTextGlowing(text, x, y, color.getRGB(), blurRadius, size, font);
     }
@@ -777,6 +790,7 @@ public class NanoVGManager {
     public void drawRoundedImage(int texture, float x, float y, float width, float height, float radius) {
         drawRoundedImage(texture, x, y, width, height, radius, 1.0F);
     }
+
 
     public void drawPlayerHead(ResourceLocation location, float x, float y, float width, float height, float radius, float alpha) {
 

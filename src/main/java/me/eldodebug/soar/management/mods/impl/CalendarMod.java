@@ -11,13 +11,14 @@ import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.HUDMod;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Fonts;
+import me.eldodebug.soar.management.nanovg.font.Icons;
 
 public class CalendarMod extends HUDMod {
 
 	private int height;
 	
 	public CalendarMod() {
-		super(TranslateText.CALENDAR, TranslateText.CALENDAR_DESCRIPTION);
+		super(Icons.CALENDAR_LTR_24, TranslateText.CALENDAR, TranslateText.CALENDAR_DESCRIPTION, "", false);
 	}
 
 	@EventTarget
@@ -58,7 +59,7 @@ public class CalendarMod extends HUDMod {
 		for(int i = 1; i <= maxDay; i++) {
 			
 			if(i == day) {
-				this.drawRoundedRect(4.5F + offsetX, 30.5F + offsetY, 10F, 10F, 10F / 2);
+				this.drawRoundedRect(5F + offsetX, 30.5F + offsetY, 10F, 10F, 10F / 2);
 			}
 			
 			this.drawCenteredText(String.valueOf(i), 10 + offsetX, 33 + offsetY + 3, 6, getHudFont(1), i == day ? currentColor.getInterpolateColor() : this.getFontColor());

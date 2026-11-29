@@ -4,15 +4,14 @@ import java.awt.*;
 import java.net.URI;
 
 import eu.shoroa.contrib.render.Blur;
+import me.eldodebug.soar.GlideMeta;
 import me.eldodebug.soar.gui.mainmenu.GuiGlideMainMenu;
 import me.eldodebug.soar.management.remote.update.Update;
 import me.eldodebug.soar.utils.mouse.MouseUtils;
-import net.minecraft.client.gui.GuiSelectWorld;
 import org.lwjgl.input.Keyboard;
 
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.gui.mainmenu.MainMenuScene;
-import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Fonts;
 import net.minecraft.client.gui.ScaledResolution;
@@ -41,17 +40,16 @@ public class UpdateScene extends MainMenuScene {
 		int acX = sr.getScaledWidth() / 2 - (acWidth / 2);
 		int acY = sr.getScaledHeight() / 2 - (acHeight / 2);
 		Update u = instance.getUpdateInstance();
-		Blur.drawBlur(acX, acY, acWidth, acHeight, 8);
+		Blur.drawBlurMod(acX, acY, acWidth, acHeight, 8);
 		nvg.drawRoundedRect(acX, acY, acWidth, acHeight, 8, this.getBackgroundColor());
 		nvg.drawCenteredText("Update Available", acX + (acWidth / 2), acY + 12, Color.WHITE, 14, Fonts.MEDIUM);
 		nvg.drawCenteredText("Would you like to update?", acX + (acWidth / 2), acY + 30, Color.WHITE, 9, Fonts.REGULAR);
-		nvg.drawCenteredText(instance.getVersion() + " -> " + u.getVersionString(), acX + (acWidth / 2), acY + 48, Color.WHITE, 9, Fonts.REGULAR);
-		nvg.drawCenteredText(instance.getVersionIdentifier() + " -> " + u.getBuildID(), acX + (acWidth / 2), acY + 60, Color.WHITE, 5, Fonts.REGULAR);
+		nvg.drawCenteredText(GlideMeta.VERSION_NUMBER + " -> " + u.getVersionString(), acX + (acWidth / 2), acY + 48, Color.WHITE, 9, Fonts.REGULAR);
+		nvg.drawCenteredText(GlideMeta.VERSION_IDENTIFIER + " -> " + u.getBuildID(), acX + (acWidth / 2), acY + 60, Color.WHITE, 5, Fonts.REGULAR);
 		nvg.drawRoundedRect(acX + acWidth/2 - 90, acY + acHeight - 64, 180, 20, 4.5F, this.getBackgroundColor());
 		nvg.drawCenteredText("Go to update", acX + acWidth/2, acY + acHeight - 54 - (nvg.getTextHeight("Go to update", 9.5F, Fonts.REGULAR)/2), Color.WHITE, 9.5F, Fonts.REGULAR);
 		nvg.drawRoundedRect(acX + acWidth/2 - 90, acY + acHeight - 32, 180, 20, 4.5F, this.getBackgroundColor());
 		nvg.drawCenteredText("Maybe Later", acX + acWidth/2, acY + acHeight - 22 - (nvg.getTextHeight("Maybe Later", 9.5F, Fonts.REGULAR)/2), Color.WHITE, 9.5F, Fonts.REGULAR);
-
 	}
 
 	public void exitGui(){

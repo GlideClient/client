@@ -39,6 +39,8 @@ import net.minecraft.client.gui.ScaledResolution;
 
 public class GuiModMenu extends GuiScreen {
 
+    ScaledResolution sr;
+
 	private Animation introAnimation;
 	private int x, y, width, height;
 	
@@ -71,7 +73,7 @@ public class GuiModMenu extends GuiScreen {
 	@Override
 	public void initGui() {
 		
-		ScaledResolution sr = new ScaledResolution(mc);
+        sr = new ScaledResolution(mc);
 		
 		int addX = 225;
 		int addY = 140;
@@ -98,8 +100,7 @@ public class GuiModMenu extends GuiScreen {
 		
 		Glide instance = Glide.getInstance();
 		NanoVGManager nvg = instance.getNanoVGManager();
-		
-		if(InternalSettingsMod.getInstance().getBlurSetting().isToggled()) BlurUtils.drawBlurScreen((float) (Math.min(introAnimation.getValue(), 1) * 20) + 1F);
+        Blur.drawScreen(nvg, sr, introAnimation.getValueFloat() * 5);
 		screenAnimation.wrap(() -> {
 			nvg.drawShadow(x, y, width, height, 12);
 		}, 2 - introAnimation.getValueFloat(), Math.min(introAnimation.getValueFloat(), 1));
@@ -189,7 +190,7 @@ public class GuiModMenu extends GuiScreen {
 					float folderButtonX = x + width - 198;
 					float folderButtonY = y + 6.5F;
 					nvg.drawRoundedRect(folderButtonX, folderButtonY, 18,18, 6, palette.getBackgroundColor(ColorType.DARK));
-					nvg.drawCenteredText(LegacyIcon.FOLDER,folderButtonX + 8.5F, folderButtonY + 9 - (nvg.getTextHeight(LegacyIcon.FOLDER, 9, Fonts.LEGACYICON)/2), palette.getFontColor(ColorType.NORMAL), 9, Fonts.LEGACYICON);
+					nvg.drawCenteredText(LegacyIcon.FOLDER,folderButtonX + 9F, folderButtonY + 13.5F - (nvg.getTextHeight(LegacyIcon.FOLDER, 9, Fonts.LEGACYICON)/2), palette.getFontColor(ColorType.NORMAL), 9, Fonts.LEGACYICON);
 				}
 				nvg.scissor(x + 32, y + yOff, width - 32, height - yOff);
 				nvg.translate(0, 50 - (c.getCategoryAnimation().getValue() * 50));

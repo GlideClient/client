@@ -3,7 +3,9 @@ package me.eldodebug.soar.injection.mixin.mixins.client;
 import eu.shoroa.contrib.animation.Animate;
 import eu.shoroa.contrib.render.Blur;
 import me.eldodebug.soar.Glide;
+import me.eldodebug.soar.GlideMeta;
 import me.eldodebug.soar.gui.GuiSplashScreen;
+import me.eldodebug.soar.gui.gamemenus.MenuManager;
 import me.eldodebug.soar.injection.interfaces.IMixinEntityLivingBase;
 import me.eldodebug.soar.injection.interfaces.IMixinMinecraft;
 import me.eldodebug.soar.management.event.impl.*;
@@ -245,7 +247,7 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
     
 	@Redirect(method = "createDisplay", at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/Display;setTitle(Ljava/lang/String;)V"))
 	public void overrideTitle(String title) {
-		Display.setTitle("Glide Client v" + Glide.getInstance().getVersion() + " (" + Glide.getInstance().getVersionIdentifier() + ") for " + title);
+        Display.setTitle(String.format("%sClient v%s (%s) for %s", GlideMeta.CLIENT_NAME, GlideMeta.VERSION_NUMBER, GlideMeta.VERSION_IDENTIFIER, title));
 	}
 	
     @Inject(method = "updateFramebufferSize", at = @At("HEAD"))
@@ -316,11 +318,19 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
     	new GuiSplashScreen().draw();
     	ci.cancel();
     }
-    
-    @Inject(method = "displayGuiScreen", at = @At("RETURN"), cancellable = true)
+
+	/**
+	 * @reason use custom glide menus
+	 */
+	@Inject(method = "displayGuiScreen", at = @At("RETURN"))
     public void displayGuiScreenInject(GuiScreen guiScreenIn, CallbackInfo ci) {
     	if(guiScreenIn instanceof GuiMainMenu) {
-			displayGuiScreen(Glide.getInstance().getMainMenu());
+//			if(Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)){
+//				displayGuiScreen(Glide.getInstance().getMainMenu());
+//			} else {
+				displayGuiScreen(new MenuManager());
+//			}
+//			displayGuiScreen(Glide.getInstance().getMainMenu());
     	}
     }
     

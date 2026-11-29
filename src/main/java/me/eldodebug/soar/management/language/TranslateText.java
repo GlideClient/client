@@ -89,7 +89,7 @@ public enum TranslateText {
 	ITEM_PHYSICS_DESCRIPTION("text.itemphysics.description"), UHC_OVERLAY("text.uhcoverlay.name"), UHC_OVERLAY_DESCRIPTION("text.uhcoverlay.description"),
 	GOLD_INGOT_SCALE("text.goldingotscale"), GOLD_NUGGET_SCALE("text.goldnuggetscale"), GOLD_ORE_SCALE("text.goldorescale"), GOLD_APPLE_SCALE("text.goldapplescale"),
 	SKULL_SCALE("text.skullscale"), ITEMS_2D("text.2ditems.name"), ITEMS_2D_DESCRIPTION("text.2ditems.description"),
-	CHILL("text.chill"), SOAR("text.soar"),  MODERN("text.modern"), MODERN_HOTBAR("text.modernhotbar.name"), MODERN_HOTBAR_DESCRIPTION("text.modernhotbar.description"),
+	CHILL("text.chill"), SOAR("text.soar"), MODERN("text.modern"), MODERN_HOTBAR("text.modernhotbar.name"), MODERN_HOTBAR_DESCRIPTION("text.modernhotbar.description"),
 	CUSTOM_HELD_ITEMS("text.customhelditems.name"), CUSTOM_HELD_ITEMS_DESCRIPTION("text.customhelditems.description"), X("text.x"), Y("text.y"),
 	Z("text.z"), X_SCALE("text.xscale"), Y_SCALE("text.yscale"), Z_SCALE("text.zscale"), SLOW_SWING("text.slowswing.name"),
 	SLOW_SWING_DESCRIPTION("text.slowswing.description"), DELAY("text.delay"), REACH_CIRCLES("text.reachcircles.name"),
@@ -119,7 +119,7 @@ public enum TranslateText {
 	SOUND_MODIFIER_DESCRIPTION("text.soundmodifier.description"), TNT("text.tnt"), NOTE("text.note"), PORTAL("text.portal"), MOBS("text.mobs"), STEP("text.step"),
 	RECORDS("text.records"), FIREWORKS("text.fireworks"), PARTICLE_CUSTOMIZER("text.particlecustomizer.name"), PARTICLE_CUSTOMIZER_DESCRIPTION("text.particlecustomizer.description"),
 	ALWAYS_SHARPNESS("text.alwayssharpness"), ALWAYS_CRITICALS("text.alwayscriticals"), SHARPNESS("text.sharpness"), CRITICALS("text.criticals"),
-	SHARPNESS_AMOUNT("text.sharpnessmamount"), CRITICALS_AMOUNT("text.criticalsamount"), BLOOD_PARTICLES("text.bloodparticles.name"),BLOOD_PARTICLES_DESCRIPTION("text.bloodparticles.description"),
+	SHARPNESS_AMOUNT("text.sharpnessmamount"), CRITICALS_AMOUNT("text.criticalsamount"), BLOOD_PARTICLES("text.bloodparticles.name"), BLOOD_PARTICLES_DESCRIPTION("text.bloodparticles.description"),
 	DAMAGE_PARTICLES("text.damageparticles.name"), DAMAGE_PARTICLES_DESCRIPTION("text.damageparticles.description"), TAB_EDITOR("text.tabeditor.name"), TAB_EDITOR_DESCRIPTION("text.tabeditor.description"),
 	PLAYER_COUNTER("text.playercounter.name"), PLAYER_COUNTER_DESCRIPTION("text.playercounter.description"), PLAYER_DISPLAY("text.playerdisplay.name"), PLAYER_DISPLAY_DESCRIPTION("text.playerdisplay.description"),
 	YAW_OFFSET("text.yawoffset"), TNT_TIMER("text.tnttimer.name"), TNT_TIMER_DESCRIPTION("text.tnttimer.description"), TAG("text.tag"), FPS_BOOST("text.fpsboost.name"), FPS_BOOST_DESCRIPTION("text.fpsboost.description"),
@@ -136,23 +136,20 @@ public enum TranslateText {
 	PRICING_PLANS("text.pricingplans"), PRICING_PLANS_DESCRIPTION("text.pricingplans.description"), PREMIUM("text.premium"), SOON("text.soon"), PURCHASE("text.purchase"), LIFETIME("text.lifetime"), MONTH("text.month"),
 	SPECIAL_BADGE("text.specialbadge"), SPECIAL_CAPE("text.specialcape"), CUSTOM_CAPE("text.customcape"), CLICK_EFFECT("text.clickeffect.name"), CLICK_EFFECT_DESCRIPTION("text.clickeffect.description"), ERROR("text.error"),
 	PREMIUM_ONLY("text.premiumonly"), JOIN_OUR_DISCORD_SERVER("text.joindiscordserver"), JOIN("text.join"), DISCORD_DESCRIPTION("text.discorddescription"), KILL_SOUNDS("text.killsounds.name"), KILL_SOUNDS_DESCRIPTION("text.killsounds.description"),
-	CUSTOM_SOUND("text.customsound"), ADDED("text.added"), FIXED("text.fixed"), REMOVED("text.removed"),  WAYPOINT("text.waypoint.name"), WAYPOINT_DESCRIPTION("text.waypoint.description"),
+	CUSTOM_SOUND("text.customsound"), ADDED("text.added"), FIXED("text.fixed"), REMOVED("text.removed"), WAYPOINT("text.waypoint.name"), WAYPOINT_DESCRIPTION("text.waypoint.description"),
 	AUTO_TEXT("text.autotext.name"), AUTO_TEXT_DESCRIPTION("text.autotext.description"), TEXT_1("text.text1"), TEXT_1_KEY("text.text1key"), TEXT_2("text.text2"), TEXT_2_KEY("text.text2key"), TEXT_3("text.text3"), TEXT_3_KEY("text.text3key"),
 	LOADING("text.loading"), PING_DISPLAY("text.pingdisplay.name"), PING_DISPLAY_DESCRIPTION("text.pingdisplay.description"), SESSION_INFO("text.sessioninfo.name"), SESSION_INFO_DESCRIPTION("text.sessioninfo.description"), MINEMEN("text.minemen.name"),
 	MINEMEN_DESCRIPTION("text.minemen.description"), CLIPBOARD("text.clipboard"), VIA_VERSION("text.viaversion.name"), VIA_VERSION_DESCRIPTION("text.viaversion.description"), WEB_BROWSER("text.webbrowser.name"), WEB_BROWSER_DESCRIPTION("text.webbrowser.description"),
 	REQUIRED_FILE_MISSING("text.requiredfilemissing"), GODBRIDGE_ASSIST("text.godbridgeassist.name"), GODBRIDGE_ASSIST_DESCRIPTION("text.godbridgeassist.description"), ENTITY_CULLING("text.entityculling.name"), ENTITY_CULLING_DESCRIPTIONN("text.entityculling.description"), TEXT("text.text"),
 	DISTANCE("text.distance"), DISCORD_RPC("text.discordrpc.name"), DISCORD_RPC_DESCRIPTION("text.discordrpc.description"), HIDE_ARMOR_STAND("text.hidearmorstand"),
-	REMOVE_BOT("text.removebot"), PARTICLE("text.particle"), LIGHT("text.light"), CLIENT("text.client"), DARK("text.dark"), FEMALE_GENDER("text.femalegender.name"), FEMALE_GENDER_DESCRIPTION("text.femalegender.description"), EARS("text.ears.name"), EARS_DESCRIPTION("text.ears.description"), PICKUP_ANIM("text.pickup"), PICKUP_VANILLA("text.pickup.vanilla"),PICKUP_BREAD("text.pickup.bread"),PICKUP_POP("text.pickup.pop"), SPOTIFY_AUTH("text.spotify.auth"), SPOTIFY_AUTH_FAILED("text.spotify.auth.failed"),
-	SPOTIFY_AUTH_REFRESH_FAILED("text.spotify.auth.refresh.failed"), SPOTIFY_AUTH_REFRESH("text.spotify.auth.refresh"), SPOTIFY_PLAYBACK("text.spotify.playback"), SPOTIFY_PLAYBACK_START_FAILED("text.spotify.playback.start_failed"),
-	SPOTIFY_PLAYBACK_PAUSE_FAILED("text.spotify.playback.pause_failed"), SPOTIFY_PLAYBACK_RESUME_FAILED("text.spotify.playback.resume_failed"), SPOTIFY_VOLUME_SET_FAILED("text.spotify.volume.set_failed"), SEARCH_COMPLETE("text.search_complete"),
-	SEARCH_FAILED("text.search_failed"), SPOTIFY_AUTH_MANUAL_REQUIRED("Please authorize in the browser and then click 'Complete Authorization'"), SPOTIFY_AUTH_SUCCESS("Authorization completed successfully"), SPOTIFY_AUTH_TOKEN_RECEIVED("text.spotify.auth.token_received"),
-	SPOTIFY_NO_ACTIVE_DEVICE("text.spotify.no_active_device"), SPOTIFY_PLAYBACK_STARTED("text.spotify.playback.started"), SPOTIFY_FAIL_BROWSER("text.spotify.fail_browser"), SPOTIFY_CONNECT("text.spotify.connect"), AUTO_GL("text.autogl"), AUTO_GL_DELAY("text.autogldelay"),
-	UI_SOUNDS("text.ui.sounds"), UI_SOUNDS_DESCRIPTION("text.ui.sounds.description") ,EXIT_WORLD_SINGLEPLAYER("text.gamemenu.exitworldsingleplayer"), OPEN_MOD_MENU("text.gamemenu.openglidemenu"), EDIT_HUD("text.gamemenu.edithud"), GRADIENT_SIMPLE("text.gradientsimple"), GENERAL("text.general"),  GENERAL_DESCRIPTION("text.general.description"),
-	UI_BLUR("text.ui.blur"), BLUR_STRENGTH("text.blur.strength"), MC_FONT("text.hud.mcfont"), CHANGELOG("text.changelog"), NEWS("text.news"), SEARCH("text.search"), SUPERHEROFX_NAME("text.superherofx.name"), SUPERHEROFX_DESCRIPTION("text.superherofx.description");
+	REMOVE_BOT("text.removebot"), PARTICLE("text.particle"), LIGHT("text.light"), CLIENT("text.client"), DARK("text.dark"), FEMALE_GENDER("text.femalegender.name"), FEMALE_GENDER_DESCRIPTION("text.femalegender.description"), EARS("text.ears.name"), EARS_DESCRIPTION("text.ears.description"), PICKUP_ANIM("text.pickup"), PICKUP_VANILLA("text.pickup.vanilla"), PICKUP_BREAD("text.pickup.bread"), PICKUP_POP("text.pickup.pop"), SEARCH_COMPLETE("text.search_complete"),
+	SEARCH_FAILED("text.search_failed"), AUTO_GL("text.autogl"), AUTO_GL_DELAY("text.autogldelay"),
+	UI_SOUNDS("text.ui.sounds"), UI_SOUNDS_DESCRIPTION("text.ui.sounds.description"), EXIT_WORLD_SINGLEPLAYER("text.gamemenu.exitworldsingleplayer"), OPEN_MOD_MENU("text.gamemenu.openglidemenu"), EDIT_HUD("text.gamemenu.edithud"), GRADIENT_SIMPLE("text.gradientsimple"), GENERAL("text.general"), GENERAL_DESCRIPTION("text.general.description"),
+	UI_BLUR("text.ui.blur"), BLUR_STRENGTH("text.blur.strength"), MC_FONT("text.hud.mcfont"), CHANGELOG("text.changelog"), NEWS("text.news"), SEARCH("text.search"), SUPERHEROFX_NAME("text.superherofx.name"), SUPERHEROFX_DESCRIPTION("text.superherofx.description"), PANO("text.panorama"), EMPTY_STRING("empty.string"), SHIMMER("text.shimmer"), NORTHEN_WISPERS("text.northenwispers"), ABOUT("text.about"), ABOUT_DESCRIPTION("text.about.description");
 
 	private String key, text;
 
-	private TranslateText(String key) {
+	TranslateText(String key) {
 		this.key = key;
 	}
 

@@ -2,11 +2,11 @@ package me.eldodebug.soar.discord;
 
 import java.time.OffsetDateTime;
 
-import me.eldodebug.soar.Glide;
-import me.eldodebug.soar.discord.ipc.IPCClient;
-import me.eldodebug.soar.discord.ipc.IPCListener;
-import me.eldodebug.soar.discord.ipc.entities.RichPresence;
-import me.eldodebug.soar.discord.ipc.exceptions.NoDiscordClientException;
+import me.eldodebug.soar.GlideMeta;
+import com.jagrosh.discordipc.IPCClient;
+import com.jagrosh.discordipc.IPCListener;
+import com.jagrosh.discordipc.entities.RichPresence;
+import com.jagrosh.discordipc.exceptions.NoDiscordClientException;
 
 public class DiscordRPC {
 
@@ -21,7 +21,7 @@ public class DiscordRPC {
 				
 				RichPresence.Builder builder = new RichPresence.Builder();
 				
-				builder.setState("Playing Glide Client v" + Glide.getInstance().getVersion())
+				builder.setState(String.format("Playing %s v %s", GlideMeta.CLIENT_NAME, GlideMeta.VERSION_NUMBER))
 						.setStartTimestamp(OffsetDateTime.now())
 						.setLargeImage("icon");
 				

@@ -2,11 +2,11 @@
   "package": "me.eldodebug.soar.injection.mixin.mixins",
   "refmap": "mixins.soar.refmap.json",
   "compatibilityLevel": "JAVA_8",
+  "verbose": false,
   "mixins": [
     "audio.MixinSoundManager",
     "block.MixinBlockFluidRenderer",
     "block.MixinBlockGlass",
-    "block.MixinBlockPos",
     "block.MixinBlockRedstoneTorch",
     "block.MixinBlockStainedGlass",
     "block.MixinPropertyBool",
