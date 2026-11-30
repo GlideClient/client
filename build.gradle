@@ -82,6 +82,15 @@ dependencies {
 //     LWJGL 3 nanovg
     embed project(path: ':lwjgl3-compat', configuration: 'lwjgl3ShadowElements')
 
+    embed libs.skija.types
+    embed libs.skija.shared
+    embed libs.skija.windows.x64
+    embed libs.skija.windows.arm64
+    embed libs.skija.linux.x64
+    embed libs.skija.linux.arm64
+    embed libs.skija.macos.x64
+    embed libs.skija.macos.arm64
+
     // Hardware info
     embed('com.github.oshi:oshi-core:6.9.0') {
         exclude module: 'slf4j-api'

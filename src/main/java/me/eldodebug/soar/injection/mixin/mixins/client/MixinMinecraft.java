@@ -1,5 +1,6 @@
 package me.eldodebug.soar.injection.mixin.mixins.client;
 
+import com.glideclient.ui.Renderer;
 import eu.shoroa.contrib.animation.Animate;
 import eu.shoroa.contrib.render.Blur;
 import me.eldodebug.soar.Glide;
@@ -572,6 +573,7 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
 	@Override
 	public void resizeWindow(int width, int height) {
 		resize(width, height);
+		Renderer.resize();
 	}
 
 	@Inject(method = "resize", at = @At("TAIL"))

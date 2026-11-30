@@ -1,6 +1,12 @@
 package me.eldodebug.soar.injection.mixin.mixins.gui;
 
+import com.glideclient.event.EventSkia;
+import com.glideclient.ui.Align;
+import com.glideclient.ui.Fonts;
+import com.glideclient.ui.Renderer;
 import eu.shoroa.contrib.render.Blur;
+import io.github.humbleui.skija.Paint;
+import io.github.humbleui.types.Rect;
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.gui.GuiEditHUD;
 import me.eldodebug.soar.gui.modmenu.GuiModMenu;
@@ -79,6 +85,10 @@ public abstract class MixinGuiIngame implements IMixinGuiIngame {
 		new EventRenderDamageTint(partialTicks).call();
 		
 		if(!(mc.currentScreen instanceof GuiEditHUD)) {
+			Renderer.beginFrame();
+			new EventSkia().call();
+			Renderer.endFrame();
+
 			Glide.getInstance().getNanoVGManager().setupAndDraw(() -> new EventNVG(partialTicks).call());
 			new EventRender2D(partialTicks).call();
 		}

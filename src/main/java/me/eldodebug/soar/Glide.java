@@ -3,6 +3,7 @@ package me.eldodebug.soar;
 import java.io.File;
 import java.util.Arrays;
 
+import com.glideclient.ui.Renderer;
 import me.eldodebug.soar.gui.mainmenu.GuiGlideMainMenu;
 import me.eldodebug.soar.gui.modmenu.GuiModMenu;
 import me.eldodebug.soar.management.mods.RestrictedMod;
@@ -71,7 +72,7 @@ public class Glide {
 	private ClickEffects clickEffects;
 	private BlacklistManager blacklistManager;
 	private RestrictedMod restrictedMod;
-	
+
 	public void start() {
 		try {
 			OptifineUtils.disableFastRender();
@@ -116,11 +117,13 @@ public class Glide {
 
 		InternalSettingsMod.getInstance().setToggled(true);
 		clickEffects = new ClickEffects();
+		Renderer.init();
 		mc.updateDisplay();
 	}
 	
 	public void stop() {
 		nanoVGManager.destroy();
+		Renderer.destroy();
 		profileManager.save();
 		Sound.play("soar/audio/close.wav", true);
 	}
