@@ -248,7 +248,7 @@ public class GuiModMenu extends GuiScreen {
 		if(Objects.equals(currentCategory.getNameKey(), TranslateText.COSMETICS.getKey())){
 			float folderButtonX = x + width - 198;
 			float folderButtonY = y + 6.5F;
-			if (MouseUtils.isInside(mouseX, mouseY, folderButtonX, folderButtonY, 18, 18)){
+			if (mouseButton == 0 && MouseUtils.isInside(mouseX, mouseY, folderButtonX, folderButtonY, 18, 18)){
 				FileUtils.openFolderAtPath(Glide.getInstance().getFileManager().getCustomCapeDir());
 			}
 		}

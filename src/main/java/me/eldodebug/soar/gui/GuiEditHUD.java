@@ -253,7 +253,9 @@ public class GuiEditHUD extends GuiScreen {
 			}
 		}
 		
-		super.drawScreen(mouseX, mouseY, mouseButton);
+		try {
+			super.mouseClicked(mouseX, mouseY, mouseButton);
+		} catch (IOException e) {}
 	}
 	
 	@Override
@@ -263,9 +265,7 @@ public class GuiEditHUD extends GuiScreen {
 			m.setDragging(false);
 		}
 		
-		try {
-			super.mouseClicked(mouseX, mouseY, mouseButton);
-		} catch (IOException e) {}
+		super.mouseReleased(mouseX, mouseY, mouseButton);
 	}
 	
 	@Override

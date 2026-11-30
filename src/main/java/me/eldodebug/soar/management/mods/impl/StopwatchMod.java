@@ -46,10 +46,12 @@ public class StopwatchMod extends SimpleHUDMod {
 			case 1:
 				currentTime = (timer.getElapsedTime() / 1000F);
 				break;
-			case 3:
-				timer.reset();
-				currentTime = 0;
-				pressCount = 0;
+			default:
+				if (pressCount >= 3) {
+					timer.reset();
+					currentTime = 0;
+					pressCount = 0;
+				}
 				break;
 		}
 	}
@@ -58,6 +60,13 @@ public class StopwatchMod extends SimpleHUDMod {
 	public void onKey(EventKey event) {
 		if(event.getKeyCode() == keybindSetting.getKeyCode()) {
 			pressCount++;
+			if(pressCount == 1) {
+				timer.reset();
+			} else if(pressCount >= 3) {
+				timer.reset();
+				currentTime = 0;
+				pressCount = 0;
+			}
 		}
 	}
 	

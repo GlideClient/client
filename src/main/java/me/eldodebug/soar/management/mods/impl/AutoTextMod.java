@@ -26,16 +26,20 @@ public class AutoTextMod extends Mod {
 
 	@EventTarget
 	public void onKey(EventKey event) {
+		int keyCode = event.getKeyCode();
+		if(keyCode == Keyboard.KEY_NONE || mc.thePlayer == null) {
+			return;
+		}
 		
-		if(event.getKeyCode() == text1KeybindSetting.getKeyCode()) {
+		if(keyCode == text1KeybindSetting.getKeyCode() && !text1Setting.getText().isEmpty()) {
 			mc.thePlayer.sendChatMessage(text1Setting.getText());
 		}
 		
-		if(event.getKeyCode() == text2KeybindSetting.getKeyCode()) {
+		if(keyCode == text2KeybindSetting.getKeyCode() && !text2Setting.getText().isEmpty()) {
 			mc.thePlayer.sendChatMessage(text2Setting.getText());
 		}
 		
-		if(event.getKeyCode() == text3KeybindSetting.getKeyCode()) {
+		if(keyCode == text3KeybindSetting.getKeyCode() && !text3Setting.getText().isEmpty()) {
 			mc.thePlayer.sendChatMessage(text3Setting.getText());
 		}
 	}

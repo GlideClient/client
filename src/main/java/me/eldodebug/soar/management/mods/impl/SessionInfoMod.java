@@ -71,13 +71,17 @@ public class SessionInfoMod extends HUDMod {
         if (ServerUtils.isHypixel() && event.getPacket() instanceof S02PacketChat) {
         	
             S02PacketChat chatPacket = (S02PacketChat) event.getPacket();
-            String chatMessage = chatPacket.getChatComponent().getUnformattedText();
-	
-            String message = StringUtils.stripControlCodes(chatMessage);
-            
-            if (mc.thePlayer != null && !message.contains(":") && Arrays.stream(killTrigger).anyMatch(message.replace(mc.thePlayer.getName(), "*")::contains)) {
-                killCount++;
+            if (chatPacket.getChatComponent() == null) {
+                return;
             }
+            String chatMessage = chatPacket.getChatComponent().getUnformattedText();
+            final String message = StringUtils.stripControlCodes(chatMessage);
+            
+            mc.addScheduledTask(() -> {
+                if (mc.thePlayer != null && !message.contains(":") && Arrays.stream(killTrigger).anyMatch(message.replace(mc.thePlayer.getName(), "*")::contains)) {
+                    killCount++;
+                }
+            });
         }
 	}
 	

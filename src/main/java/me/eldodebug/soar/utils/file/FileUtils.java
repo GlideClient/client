@@ -200,29 +200,7 @@ public class FileUtils {
 	}
 	
     public static void downloadFile(String url, File output) {
-    	try {
-            CloseableHttpClient httpClient = HttpClients.createDefault();
-            HttpGet httpGet = new HttpGet(url);
-
-            try (CloseableHttpResponse response = httpClient.execute(httpGet)) {
-                HttpEntity entity = response.getEntity();
-
-                if (entity != null) {
-                    try (InputStream inputStream = entity.getContent();
-                         OutputStream outputStream = new FileOutputStream(output)) {
-
-                        byte[] buffer = new byte[1024];
-                        int bytesRead;
-                        while ((bytesRead = inputStream.read(buffer)) != -1) {
-                            outputStream.write(buffer, 0, bytesRead);
-                        }
-                    }
-                }
-            }
-            httpClient.close();
-    	}catch(Exception e) {
-    		GlideLogger.error("Failed to download file: " + url, e);
-    	}
+        me.eldodebug.soar.utils.network.HttpUtils.downloadFile(url, output);
     }
     
 	public static String getBaseName(String fileName) {

@@ -114,6 +114,17 @@ public class NanoVGManager {
         src.set(i1buff1.get(0), i1buff2.get(0));
     }
 
+    public void getImageSize(ResourceLocation location, Size out) {
+        if (location != null && assetManager.loadImage(nvg, location)) {
+            int image = assetManager.getImage(location);
+            if (image > 0) {
+                imageSize(image, out);
+                return;
+            }
+        }
+        out.set(0, 0);
+    }
+
     public void setupAndDraw(Runnable task, boolean scale) {
 
         ScaledResolution sr = new ScaledResolution(mc);

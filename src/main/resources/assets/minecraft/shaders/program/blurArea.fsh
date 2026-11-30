@@ -45,6 +45,10 @@ float SCurve (float x) {
 
 vec4 BlurH (sampler2D source, vec2 size, vec2 uv, float radius) {
 
+    if (radius <= 0.0) {
+        return texture2D(source, uv);
+    }
+
     if (uv.x / oneTexel.x >= BlurXY.x * 2 && uv.y / oneTexel.y >= BlurXY.y * 2 && uv.x / oneTexel.x <= (BlurCoord.x + BlurXY.x) * 2 && uv.y / oneTexel.y <= (BlurCoord.y + BlurXY.y) * 2)
     {
         vec4 A = vec4(0.0);
@@ -67,6 +71,10 @@ vec4 BlurH (sampler2D source, vec2 size, vec2 uv, float radius) {
             C += A * weight;
 
             divisor += weight;
+        }
+
+        if (divisor <= 0.0) {
+            return texture2D(source, uv);
         }
 
         return vec4(C.r / divisor, C.g / divisor, C.b / divisor, 1.0);

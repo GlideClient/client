@@ -433,11 +433,6 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
 	}
 
 	@Override
-	public void setSession(Session session) {
-		this.session = session;
-	}
-
-	@Override
 	public void callClickMouse() {
 		clickMouse();
 	}

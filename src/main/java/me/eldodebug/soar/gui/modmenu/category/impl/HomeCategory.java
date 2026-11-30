@@ -36,6 +36,12 @@ public class HomeCategory extends Category {
 	public void initGui() {
 		changelogScroll.resetAll();
 		newsScroll.resetAll();
+	}
+
+	@Override
+	public void initCategory() {
+		changelogScroll.resetAll();
+		newsScroll.resetAll();
 		Glide.getInstance().getDiscordStats().check();
 	}
 
@@ -143,7 +149,7 @@ public class HomeCategory extends Category {
 	public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
 		int discordStartX = this.getX() + 230;
 		int discordStartY = this.getY() + 179;
-			if(MouseUtils.isInside(mouseX, mouseY, discordStartX + 174 - 60, discordStartY + 60, 52, 18)) {
+			if(mouseButton == 0 && MouseUtils.isInside(mouseX, mouseY, discordStartX + 174 - 60, discordStartY + 60, 52, 18)) {
 				try {
 					Desktop.getDesktop().browse(new URL(GlideMeta.SITE + "/discord").toURI());
 				} catch (Exception e) {}}

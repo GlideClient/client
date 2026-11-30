@@ -1,5 +1,7 @@
 package me.eldodebug.soar.management.remote.discord;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import com.google.gson.JsonObject;
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.GlideMeta;
@@ -13,8 +15,12 @@ import me.eldodebug.soar.utils.network.HttpUtils;
  *  you can see this within the ui from the home screen in the mod menu
  */
 public class DiscordStats {
-    int membersCount = -1;
-    int membersOnline = -1;
+    private static final long CACHE_TTL_MS = 10L * 60L * 1000L; // 10 minutes
+
+    private volatile int membersCount = -1;
+    private volatile int membersOnline = -1;
+    private volatile long lastFetchMs = 0L;
+    private final AtomicBoolean fetching = new AtomicBoolean(false);
 
     public void setMemberCount(int in){
         this.membersCount = in;
@@ -27,7 +33,20 @@ public class DiscordStats {
     public int getMemberOnline(){return membersOnline;}
 
     public void check(){
-        Multithreading.runAsync(this::checkDiscordValues);
+        long now = System.currentTimeMillis();
+        if (lastFetchMs > 0L && (now - lastFetchMs) < CACHE_TTL_MS) {
+            return;
+        }
+        if (!fetching.compareAndSet(false, true)) {
+            return;
+        }
+        Multithreading.runAsync(() -> {
+            try {
+                checkDiscordValues();
+            } finally {
+                fetching.set(false);
+            }
+        });
     }
     public void checkDiscordValues(){
         DiscordStats discordStats = Glide.getInstance().getDiscordStats();
@@ -36,6 +55,7 @@ public class DiscordStats {
         if(jsonObject != null) {
             discordStats.setMemberCount(JsonUtils.getIntProperty(jsonObject, "approximate_member_count", -1));
             discordStats.setMemberOnline(JsonUtils.getIntProperty(jsonObject, "approximate_presence_count", -1));
+            lastFetchMs = System.currentTimeMillis();
         }
     }
 }

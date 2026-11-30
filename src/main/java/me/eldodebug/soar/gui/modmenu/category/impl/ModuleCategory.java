@@ -518,7 +518,7 @@ public class ModuleCategory extends Category {
 			}
 		}
 
-		if(openSetting && mouseButton == 3 || mouseButton == 1) {
+		if(openSetting && (mouseButton == 3 || mouseButton == 1)) {
 			openSetting = false;
 		}
 	}
@@ -527,10 +527,7 @@ public class ModuleCategory extends Category {
 	public void mouseReleased(int mouseX, int mouseY, int mouseButton) {
 		
 		for(ModuleSetting s : comps) {
-			
-			if(MouseUtils.isInside(mouseX, mouseY, this.getX(), this.getY(), this.getWidth(), this.getHeight()) && mouseButton == 0) {
-				s.comp.mouseReleased(mouseX, mouseY, mouseButton);
-			}
+			s.comp.mouseReleased(mouseX, mouseY, mouseButton);
 		}
 	}
 	

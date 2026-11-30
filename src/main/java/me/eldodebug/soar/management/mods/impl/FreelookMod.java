@@ -120,6 +120,12 @@ public class FreelookMod extends Mod {
 		}
 	}
 	
+	@Override
+	public void onDisable() {
+		super.onDisable();
+		stop();
+	}
+
 	private void stop() {
 		if(active) {
 			active = false;

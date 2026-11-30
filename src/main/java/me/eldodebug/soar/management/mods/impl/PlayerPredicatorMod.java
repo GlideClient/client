@@ -52,25 +52,35 @@ public class PlayerPredicatorMod extends Mod {
 		
 		Packet<?> packet = event.getPacket();
 		
-		if(target == null) {
-			return;
-		}
-		
 		if(packet instanceof S14PacketEntity) {
 			
             S14PacketEntity s14PacketEntity = ((S14PacketEntity) packet);
             IMixinS14PacketEntity iS14PacketEntity = (IMixinS14PacketEntity) s14PacketEntity;
+            final int entityId = iS14PacketEntity.getEntityId();
+            final double dx = iS14PacketEntity.getPosX() / 32D;
+            final double dy = iS14PacketEntity.getPosY() / 32D;
+            final double dz = iS14PacketEntity.getPosZ() / 32D;
             
-            if (iS14PacketEntity.getEntityId() == target.getEntityId()) {
-                realTargetPosition.x += iS14PacketEntity.getPosX() / 32D;
-                realTargetPosition.y += iS14PacketEntity.getPosY() / 32D;
-                realTargetPosition.z += iS14PacketEntity.getPosZ() / 32D;
-            }
+            mc.addScheduledTask(() -> {
+                if (target != null && realTargetPosition != null && entityId == target.getEntityId()) {
+                    realTargetPosition.x += dx;
+                    realTargetPosition.y += dy;
+                    realTargetPosition.z += dz;
+                }
+            });
 		} else if(packet instanceof S18PacketEntityTeleport) {
 			
 			S18PacketEntityTeleport s18PacketEntityTeleport = (S18PacketEntityTeleport) packet;
+			final int entityId = s18PacketEntityTeleport.getEntityId();
+			final double x = s18PacketEntityTeleport.getX() / 32D;
+			final double y = s18PacketEntityTeleport.getY() / 32D;
+			final double z = s18PacketEntityTeleport.getZ() / 32D;
 			
-			realTargetPosition = new Position(s18PacketEntityTeleport.getX() / 32D, s18PacketEntityTeleport.getY() / 32D, s18PacketEntityTeleport.getZ() / 32D);
+			mc.addScheduledTask(() -> {
+				if(target != null && entityId == target.getEntityId()) {
+					realTargetPosition = new Position(x, y, z);
+				}
+			});
 		}
 	}
 	

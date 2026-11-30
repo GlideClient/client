@@ -19,6 +19,7 @@ import me.eldodebug.soar.utils.transferable.ImageTransferable;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Util;
 
 public class NotificationManager {
@@ -48,6 +49,10 @@ public class NotificationManager {
 
 	public void post(String title, String message, NotificationType type, List<NotificationButton> buttons) {
 		notifications.add(new Notification(title, message, type, buttons));
+	}
+
+	public void post(String title, String message, ResourceLocation iconImage) {
+		notifications.add(new Notification(title, message, iconImage));
 	}
 
 	public void postScreenshot(File screenshotFile) {

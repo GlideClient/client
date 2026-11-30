@@ -1,5 +1,7 @@
 package me.eldodebug.soar.management.remote.update;
 
+import java.net.URI;
+
 import com.google.gson.JsonObject;
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.GlideMeta;
@@ -16,11 +18,38 @@ public class Update {
 
     public UpdateChangelog updateChangelog;
 
+    public static URI parseSafeHttpsUri(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        try {
+            URI uri = new URI(trimmed);
+            if (!"https".equalsIgnoreCase(uri.getScheme())) {
+                return null;
+            }
+            String host = uri.getHost();
+            if (host == null || host.isEmpty() || uri.getRawUserInfo() != null) {
+                return null;
+            }
+            return uri;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public void setUpdateLink(String in){
-        this.updateLink = in;
+        URI safe = parseSafeHttpsUri(in);
+        this.updateLink = safe != null ? safe.toString() : GlideMeta.API;
     }
     public String getUpdateLink(){
         return updateLink;
+    }
+    public URI getSafeUpdateUri() {
+        return parseSafeHttpsUri(this.updateLink);
     }
 
     public void setVersionString(String in){

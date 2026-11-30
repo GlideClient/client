@@ -157,8 +157,8 @@ public abstract class MixinEntityRenderer {
     @Redirect(method = "orientCamera", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getEyeHeight()F"))
     public float modifyEyeHeight(Entity entity, float partialTicks) {
 		AnimationsMod mod = AnimationsMod.getInstance();
-		if(mod.getSmoothSneakSetting().isToggled()){
-			smooth.setAnimation(mod.isToggled() && mod.getSneakSetting().isToggled() ? previousHeight + (height - previousHeight) * partialTicks : entity.getEyeHeight(), mod.getSmoothSneakSpeedSetting()*10);
+		if(mod.isToggled() && mod.getSmoothSneakSetting().isToggled()){
+			smooth.setAnimation(mod.getSneakSetting().isToggled() ? previousHeight + (height - previousHeight) * partialTicks : entity.getEyeHeight(), mod.getSmoothSneakSpeedSetting()*10);
 			return smooth.getValue();
 		} else {
 			return mod.isToggled() && mod.getSneakSetting().isToggled() ? previousHeight + (height - previousHeight) * partialTicks : entity.getEyeHeight();

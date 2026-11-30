@@ -68,7 +68,6 @@
     "network.MixinLazyLoadBase",
     "network.MixinNetHandlerPlayClient",
     "network.MixinNetworkManager",
-    "network.MixinNetworkManager5",
     "network.MixinPacketThreadUtil",
     "network.MixinS14PacketEntity",
     "network.MixinS3FPacketCustomPayload",

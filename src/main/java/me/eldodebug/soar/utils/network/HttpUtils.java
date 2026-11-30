@@ -29,6 +29,10 @@ public class HttpUtils {
     private static final int PUNYCODE_INITIAL_BIAS = 72;
     private static final int PUNYCODE_INITIAL_N = 128;
     
+    private static final int MAX_REDIRECTS = 3;
+    private static final int MAX_TEXT_RESPONSE_CHARS = 1024 * 1024; // 1 MB
+    private static final long MAX_DOWNLOAD_BYTES = 64L * 1024L * 1024L; // 64 MB
+
     private static String ACCEPTED_RESPONSE = "application/json";
     private static Gson gson = new Gson();
     
@@ -37,7 +41,7 @@ public class HttpUtils {
             return null;
         }
         String response = readResponse(connection);
-        return response != null ? gson.fromJson(response, JsonObject.class) : null;
+        return response != null && !response.isEmpty() ? gson.fromJson(response, JsonObject.class) : null;
     }
 	
     public static JsonObject postJson(String url, Object request) {
@@ -57,67 +61,155 @@ public class HttpUtils {
             }
         } catch (IOException e) {
         	GlideLogger.error("Failed to post json", e);
+        	connection.disconnect();
         	return null;
         }
         
         return readJson(connection);
     }
 
+    private static boolean isRedirectStatus(int status) {
+        return status == HttpURLConnection.HTTP_MOVED_PERM
+                || status == HttpURLConnection.HTTP_MOVED_TEMP
+                || status == HttpURLConnection.HTTP_SEE_OTHER
+                || status == 307
+                || status == 308;
+    }
+
+    private static boolean isAllowedRedirect(URL from, URL to, boolean allowCrossHostHttps) {
+        if (from == null || to == null) {
+            return false;
+        }
+        String fromProto = from.getProtocol();
+        String toProto = to.getProtocol();
+        if (!"http".equalsIgnoreCase(toProto) && !"https".equalsIgnoreCase(toProto)) {
+            return false;
+        }
+        // Never allow HTTPS to HTTP downgrade
+        if ("https".equalsIgnoreCase(fromProto) && !"https".equalsIgnoreCase(toProto)) {
+            return false;
+        }
+        String fromHost = from.getHost() != null ? from.getHost().toLowerCase() : "";
+        String toHost = to.getHost() != null ? to.getHost().toLowerCase() : "";
+        if (toHost.isEmpty()) {
+            return false;
+        }
+        if (fromHost.equals(toHost)) {
+            return true;
+        }
+        boolean fromGlidePages = fromHost.equals("glideclient.github.io");
+        boolean toGlideDomain = toHost.equals("glideclient.com") || toHost.endsWith(".glideclient.com");
+        boolean fromGlideDomain = fromHost.equals("glideclient.com") || fromHost.endsWith(".glideclient.com");
+        boolean toGlidePages = toHost.equals("glideclient.github.io");
+        if ((fromGlidePages && toGlideDomain) || (fromGlideDomain && toGlidePages)) {
+            return true;
+        }
+        return allowCrossHostHttps && "https".equalsIgnoreCase(toProto);
+    }
+
+    private static HttpURLConnection openWithSafeRedirects(String url, Map<String, String> headers, String userAgent, int timeout, boolean useCaches, boolean allowCrossHostHttps) {
+        String currentUrl = url;
+        for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            HttpURLConnection connection = setupConnection(currentUrl, userAgent, timeout, useCaches);
+            if (connection == null) {
+                return null;
+            }
+            if (headers != null) {
+                for (Map.Entry<String, String> entry : headers.entrySet()) {
+                    connection.addRequestProperty(entry.getKey(), entry.getValue());
+                }
+            }
+            try {
+                int status = connection.getResponseCode();
+                if (isRedirectStatus(status)) {
+                    String location = connection.getHeaderField("Location");
+                    URL base = connection.getURL();
+                    connection.disconnect();
+                    if (location == null || location.trim().isEmpty() || hop == MAX_REDIRECTS) {
+                        GlideLogger.error("Blocked or exceeded HTTP redirect limit for: " + currentUrl);
+                        return null;
+                    }
+                    URL nextUrl = new URL(base, location.trim());
+                    if (!isAllowedRedirect(base, nextUrl, allowCrossHostHttps)) {
+                        GlideLogger.error("Blocked unsafe redirect from " + base + " to " + nextUrl);
+                        return null;
+                    }
+                    currentUrl = nextUrl.toString();
+                    continue;
+                }
+                return connection;
+            } catch (IOException e) {
+                connection.disconnect();
+                GlideLogger.error("Failed to open HTTP connection", e);
+                return null;
+            }
+        }
+        return null;
+    }
+
     public static String readResponse(HttpURLConnection connection) {
+        return readResponse(connection, 0);
+    }
+
+    private static String readResponse(HttpURLConnection connection, int hop) {
         if (connection == null) {
             return "";
         }
-    	
-        String redirection = connection.getHeaderField("Location");
-        
-        if (redirection != null) {
-            HttpURLConnection redirected = setupConnection(redirection, UserAgents.MOZILLA, 5000, false);
-            return redirected != null ? readResponse(redirected) : "";
-        }
 
-        StringBuilder response = new StringBuilder();
-        
         try {
-            InputStream stream = connection.getResponseCode() >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            int status = connection.getResponseCode();
+            if (isRedirectStatus(status)) {
+                String redirection = connection.getHeaderField("Location");
+                URL base = connection.getURL();
+                connection.disconnect();
+                if (redirection == null || redirection.trim().isEmpty() || hop >= MAX_REDIRECTS) {
+                    GlideLogger.error("Blocked or exceeded HTTP redirect limit");
+                    return "";
+                }
+                URL nextUrl = new URL(base, redirection.trim());
+                if (!isAllowedRedirect(base, nextUrl, false)) {
+                    GlideLogger.error("Blocked unsafe redirect from " + base + " to " + nextUrl);
+                    return "";
+                }
+                HttpURLConnection redirected = setupConnection(nextUrl.toString(), UserAgents.MOZILLA, 5000, false);
+                return redirected != null ? readResponse(redirected, hop + 1) : "";
+            }
+
+            InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
             if (stream == null) {
                 return "";
             }
             try (BufferedReader br = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    response.append(line).append('\n');
-                }
+                return readBoundedText(br, true);
             }
         } catch (IOException e) {
         	GlideLogger.error("Failed to read response", e);
+        } finally {
+            connection.disconnect();
         }
 
-        return response.toString();
+        return "";
     }
     
 	public static JsonObject readJson(String url, Map<String, String> headers, String userAgents) {
 		
+        HttpURLConnection connection = openWithSafeRedirects(url, headers, userAgents, 5000, false, false);
+        if (connection == null) {
+            return null;
+        }
         try {
-            HttpURLConnection connection = setupConnection(url, userAgents, 5000, false);
-            if (connection == null) {
-                return null;
-            }
-
-            if (headers != null) {
-                for (String header : headers.keySet()) {
-                    connection.addRequestProperty(header, headers.get(header));
-                }
-            }
-
             InputStream is = connection.getResponseCode() != 200 ? connection.getErrorStream() : connection.getInputStream();
             if (is == null) {
                 return null;
             }
             try (BufferedReader rd = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-                return gson.fromJson(readResponse(rd), JsonObject.class);
+                String body = readBoundedText(rd, false);
+                return body != null ? gson.fromJson(body, JsonObject.class) : null;
             }
-        } catch (IOException e) {
+        } catch (Exception e) {
         	GlideLogger.error("Failed to read json", e);
+        } finally {
+            connection.disconnect();
         }
         
         return null;
@@ -127,40 +219,69 @@ public class HttpUtils {
 		return readJson(url, headers, UserAgents.MOZILLA);
 	}
 	
-    private static String readResponse(BufferedReader br) {
-    	
-        try {
-            StringBuilder sb = new StringBuilder();
-            String line;
-            
-            while ((line = br.readLine()) != null) {
-            	sb.append(line);
+    private static String readBoundedText(BufferedReader br, boolean preserveNewlines) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = br.readLine()) != null) {
+            if (sb.length() + line.length() + 1 > MAX_TEXT_RESPONSE_CHARS) {
+                GlideLogger.error("HTTP response exceeded size limit (" + MAX_TEXT_RESPONSE_CHARS + " chars)");
+                return null;
             }
-            
-            return sb.toString();
-        } catch (IOException e) {
-        	GlideLogger.error("Failed to read response", e);
+            sb.append(line);
+            if (preserveNewlines) {
+                sb.append('\n');
+            }
         }
-        
-        return null;
+        return sb.toString();
     }
 	
 	public static boolean downloadFile(String url, File outputFile, String userAgent, int timeout, boolean useCaches) {
-		
+		if (url == null || outputFile == null) {
+			return false;
+		}
         url = url.replace(" ", "%20");
-        HttpURLConnection connection = setupConnection(url, userAgent, timeout, useCaches);
+        HttpURLConnection connection = openWithSafeRedirects(url, null, userAgent, timeout, useCaches, true);
         if (connection == null) {
             return false;
         }
         
-        try (FileOutputStream fileOut = new FileOutputStream(outputFile); BufferedInputStream in = new BufferedInputStream(connection.getInputStream())) {
-        	org.apache.commons.io.IOUtils.copy(in, fileOut);
+        boolean success = false;
+        try {
+            int status = connection.getResponseCode();
+            if (status != HttpURLConnection.HTTP_OK) {
+                GlideLogger.error("Download failed with HTTP status " + status + " for: " + url);
+                return false;
+            }
+            long contentLength = connection.getContentLengthLong();
+            if (contentLength > MAX_DOWNLOAD_BYTES) {
+                GlideLogger.error("Download exceeds max allowed size (" + MAX_DOWNLOAD_BYTES + " bytes): " + url);
+                return false;
+            }
+            try (BufferedInputStream in = new BufferedInputStream(connection.getInputStream());
+                 FileOutputStream fileOut = new FileOutputStream(outputFile)) {
+                byte[] buffer = new byte[8192];
+                long total = 0;
+                int bytesRead;
+                while ((bytesRead = in.read(buffer)) != -1) {
+                    total += bytesRead;
+                    if (total > MAX_DOWNLOAD_BYTES) {
+                        GlideLogger.error("Download aborted: exceeded max size (" + MAX_DOWNLOAD_BYTES + " bytes): " + url);
+                        return false;
+                    }
+                    fileOut.write(buffer, 0, bytesRead);
+                }
+            }
+            success = true;
+            return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            GlideLogger.error("Failed to download file: " + url, e);
             return false;
+        } finally {
+            connection.disconnect();
+            if (!success && outputFile.exists()) {
+                outputFile.delete();
+            }
         }
-        
-        return true;
 	}
 	
 	public static boolean downloadFile(String url, File outputFile, String userAgents) {
@@ -174,16 +295,22 @@ public class HttpUtils {
 	public static HttpURLConnection setupConnection(String url, String userAgent, int timeout, boolean useCaches) {
 		
 		try {
-			HttpURLConnection connection = ((HttpURLConnection) new URL(url).openConnection());
+			URL parsed = new URL(url);
+			String proto = parsed.getProtocol();
+			if (!"http".equalsIgnoreCase(proto) && !"https".equalsIgnoreCase(proto)) {
+				GlideLogger.error("Blocked non-HTTP(S) URL: " + url);
+				return null;
+			}
+			HttpURLConnection connection = ((HttpURLConnection) parsed.openConnection());
 			
 	        connection.setRequestMethod("GET");
+	        connection.setInstanceFollowRedirects(false);
 	        connection.setUseCaches(useCaches);
 	        connection.addRequestProperty("User-Agent", userAgent);
 	        connection.setRequestProperty("Accept-Language", "en-US");
 	        connection.setRequestProperty("Accept-Charset","UTF-8");
 	        connection.setReadTimeout(timeout);
 	        connection.setConnectTimeout(timeout);
-	        connection.setDoOutput(true);
 	        
 	        return connection;
 		} catch (Exception e) {

@@ -19,8 +19,10 @@ import me.eldodebug.soar.utils.animation.normal.Direction;
 import me.eldodebug.soar.utils.animation.normal.easing.EaseBackIn;
 import me.eldodebug.soar.utils.animation.simple.SimpleAnimation;
 import me.eldodebug.soar.utils.buffer.ScreenAlpha;
+import me.eldodebug.soar.types.Size;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.util.ResourceLocation;
 
 public class Notification {
 
@@ -29,32 +31,45 @@ public class Notification {
 	private NotificationType type;
 	private TimerUtils timer;
 	private File thumbnail;
+	private ResourceLocation iconImage;
 	private List<NotificationButton> buttons;
 
 	private float cardX, cardY, cardWidth, cardHeight;
 	private boolean buttonsVisible;
+	private final Size bannerImageSize = new Size(0, 0);
+	private boolean bannerSizeLoaded = false;
+	private float cachedBannerHeight = 0.0F;
 
 	private final SimpleAnimation yOffsetAnimation = new SimpleAnimation(0.0F);
 	private boolean yOffsetInitialized = false;
 	private final SimpleAnimation buttonExpandAnimation = new SimpleAnimation(0.0F);
 
 	public Notification(TranslateText title, TranslateText message, NotificationType type) {
-		this(title.getText(), message.getText(), type, null, Collections.emptyList());
+		this(title.getText(), message.getText(), type, null, null, Collections.emptyList());
 	}
 
 	public Notification(String title, String message, NotificationType type) {
-		this(title, message, type, null, Collections.emptyList());
+		this(title, message, type, null, null, Collections.emptyList());
 	}
 
 	public Notification(String title, String message, NotificationType type, List<NotificationButton> buttons) {
-		this(title, message, type, null, buttons);
+		this(title, message, type, null, null, buttons);
+	}
+
+	public Notification(String title, String message, ResourceLocation iconImage) {
+		this(title, message, NotificationType.INFO, null, iconImage, Collections.emptyList());
 	}
 
 	public Notification(String title, String message, NotificationType type, File thumbnail, List<NotificationButton> buttons) {
+		this(title, message, type, thumbnail, null, buttons);
+	}
+
+	public Notification(String title, String message, NotificationType type, File thumbnail, ResourceLocation iconImage, List<NotificationButton> buttons) {
 		this.title = title;
 		this.message = message;
 		this.type = type;
 		this.thumbnail = thumbnail;
+		this.iconImage = iconImage;
 		this.buttons = buttons != null ? buttons : Collections.emptyList();
 		this.timer = new TimerUtils();
 	}
@@ -89,7 +104,52 @@ public class Notification {
 			return padding + thumbHeight + footerHeight + padding;
 		}
 
+		if (iconImage != null) {
+			if (cachedBannerHeight > 0.0F) {
+				return cachedBannerHeight;
+			}
+			NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
+			return computeBannerHeight(nvg, expand);
+		}
+
 		return 29.0F + expand * (16.0F + 6.0F);
+	}
+
+	private float getBannerImageHeight(NanoVGManager nvg, float imageWidth) {
+		if (!bannerSizeLoaded && nvg != null) {
+			nvg.getImageSize(iconImage, bannerImageSize);
+			if (bannerImageSize.width > 0 && bannerImageSize.height > 0) {
+				bannerSizeLoaded = true;
+			}
+		}
+		if (bannerImageSize.width > 0 && bannerImageSize.height > 0) {
+			return imageWidth * ((float) bannerImageSize.height / (float) bannerImageSize.width);
+		}
+		return imageWidth * 9.0F / 16.0F;
+	}
+
+	private float computeBannerHeight(NanoVGManager nvg, float expand) {
+		float padding = 5.0F;
+		float width = 148.0F;
+		float imageWidth = width - (padding * 2.0F);
+		float imageHeight = getBannerImageHeight(nvg, imageWidth);
+
+		float contentHeight = padding + imageHeight;
+		boolean hasTitle = title != null && !title.isEmpty();
+		boolean hasMessage = message != null && !message.isEmpty();
+
+		if (hasTitle) {
+			contentHeight += 5.0F + 11.0F;
+		}
+		if (hasMessage) {
+			contentHeight += (hasTitle ? 2.0F : 5.0F);
+			float msgHeight = nvg != null ? nvg.getTextBoxHeight(message, 7.6F, Fonts.REGULAR, imageWidth) : 10.0F;
+			contentHeight += Math.max(9.0F, msgHeight);
+		}
+		if (!buttons.isEmpty()) {
+			contentHeight += expand * (4.0F + 16.0F);
+		}
+		return contentHeight + padding;
 	}
 
 	private void drawNanoVG(NanoVGManager nvg, float offsetY) {
@@ -111,6 +171,8 @@ public class Notification {
 
 		if (thumbnail != null) {
 			drawThumbnailNotification(nvg, sr, currentColor, offsetY, expand, mouseX, mouseY);
+		} else if (iconImage != null) {
+			drawBannerNotification(nvg, sr, currentColor, offsetY, expand, mouseX, mouseY);
 		} else {
 			drawStandardNotification(nvg, sr, currentColor, offsetY, expand, mouseX, mouseY);
 		}
@@ -163,6 +225,65 @@ public class Notification {
 			nvg.scissor(x, y, width, height);
 			float btnY = y + padding + thumbHeight + 4.0F - ((1.0F - expand) * 4.0F);
 			drawButtons(nvg, x + padding, btnY, thumbWidth, buttonHeight, innerRadius, slideOffset, expand, mouseX, mouseY);
+			nvg.restore();
+		}
+
+		nvg.restore();
+	}
+
+	private void drawBannerNotification(NanoVGManager nvg, ScaledResolution sr, AccentColor currentColor, float offsetY, float expand, int mouseX, int mouseY) {
+		float padding = 5.0F;
+		float outerRadius = 9.0F;
+		float innerRadius = outerRadius - padding;
+		float width = 148.0F;
+		float imageWidth = width - (padding * 2.0F);
+		float imageHeight = getBannerImageHeight(nvg, imageWidth);
+		float buttonHeight = 16.0F;
+		float height = computeBannerHeight(nvg, expand);
+		this.cachedBannerHeight = height;
+
+		float x = sr.getScaledWidth() - width - 8.0F;
+		float y = sr.getScaledHeight() - height - 8.0F - offsetY;
+		float slideOffset = (width + 16.0F) * (1.0F - animation.getValueFloat());
+
+		this.cardX = x + slideOffset;
+		this.cardY = y;
+		this.cardWidth = width;
+		this.cardHeight = height;
+
+		nvg.save();
+		nvg.translate(slideOffset, 0);
+
+		nvg.drawShadow(x, y, width, height, outerRadius);
+		nvg.drawGradientRoundedRect(
+				x, y, width, height, outerRadius,
+				ColorUtils.applyAlpha(currentColor.getColor1(), 220),
+				ColorUtils.applyAlpha(currentColor.getColor2(), 220)
+		);
+
+		nvg.drawRoundedImage(iconImage, x + padding, y + padding, imageWidth, imageHeight, innerRadius);
+
+		float cursorY = y + padding + imageHeight;
+		boolean hasTitle = title != null && !title.isEmpty();
+		boolean hasMessage = message != null && !message.isEmpty();
+
+		if (hasTitle) {
+			cursorY += 5.0F;
+			nvg.drawText(title, x + padding, cursorY, Color.WHITE, 9.6F, Fonts.MEDIUM);
+			cursorY += 11.0F;
+		}
+
+		if (hasMessage) {
+			cursorY += (hasTitle ? 2.0F : 5.0F);
+			nvg.drawTextBox(message, x + padding, cursorY, imageWidth, Color.WHITE, 7.6F, Fonts.REGULAR);
+			cursorY += Math.max(9.0F, nvg.getTextBoxHeight(message, 7.6F, Fonts.REGULAR, imageWidth));
+		}
+
+		if (expand > 0.02F && !buttons.isEmpty()) {
+			nvg.save();
+			nvg.scissor(x, y, width, height);
+			float btnY = cursorY + 4.0F - ((1.0F - expand) * 4.0F);
+			drawButtons(nvg, x + padding, btnY, imageWidth, buttonHeight, innerRadius, slideOffset, expand, mouseX, mouseY);
 			nvg.restore();
 		}
 

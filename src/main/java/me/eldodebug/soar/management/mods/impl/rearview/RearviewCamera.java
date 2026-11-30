@@ -82,8 +82,9 @@ public class RearviewCamera {
         hide = mc.gameSettings.hideGUI;
         view = mc.gameSettings.thirdPersonView;
         limit = mc.gameSettings.limitFramerate;
-        fov = mc.gameSettings.fovSetting;
+        float prevFov = mc.gameSettings.fovSetting;
         currentScreen = mc.currentScreen;
+        boolean switchedRenderGlobal = false;
 
         try {
             switchToFB();
@@ -98,7 +99,7 @@ public class RearviewCamera {
             mc.gameSettings.hideGUI = true;
             mc.gameSettings.thirdPersonView = 0;
             mc.gameSettings.limitFramerate = 0;
-            mc.gameSettings.fovSetting = fov;
+            mc.gameSettings.fovSetting = this.fov;
 
             ((IMixinMinecraft)mc).getRenderViewEntity().rotationYaw += 180;
             ((IMixinMinecraft)mc).getRenderViewEntity().prevRotationYaw += 180;
@@ -113,6 +114,7 @@ public class RearviewCamera {
 
             recording = true;
             mirrorRenderGlobal.switchTo();
+            switchedRenderGlobal = true;
 
             mc.entityRenderer.renderWorld(((IMixinMinecraft)mc).getTimer().renderPartialTicks, System.nanoTime());
             mc.entityRenderer.setupOverlayRendering();
@@ -121,8 +123,10 @@ public class RearviewCamera {
             if (limit != 0) {
                 renderEndNanoTime = endTime;
             }
-
-            mirrorRenderGlobal.switchFrom();
+        } finally {
+            if (switchedRenderGlobal) {
+                mirrorRenderGlobal.switchFrom();
+            }
             recording = false;
 
             mc.currentScreen = currentScreen;
@@ -135,15 +139,14 @@ public class RearviewCamera {
             mc.gameSettings.hideGUI = hide;
             mc.displayWidth = w;
             mc.displayHeight = h;
-            mc.gameSettings.fovSetting = fov;
-        } finally {
+            mc.gameSettings.fovSetting = prevFov;
+
             if (texture2DWasEnabled) GlStateManager.enableTexture2D(); else GlStateManager.disableTexture2D();
             if (blendWasEnabled) GlStateManager.enableBlend(); else GlStateManager.disableBlend();
             if (depthWasEnabled) GlStateManager.enableDepth(); else GlStateManager.disableDepth();
             if (lightingWasEnabled) GlStateManager.enableLighting(); else GlStateManager.disableLighting();
             GL11.glViewport(viewportBuffer.get(0), viewportBuffer.get(1), viewportBuffer.get(2), viewportBuffer.get(3));
 
-            recording = false;
             switchFromFB(prevFBO);
         }
     }

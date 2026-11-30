@@ -34,14 +34,17 @@ public class MixinModelPlayer extends ModelBase {
 
     @Inject(method = "render", at = @At("RETURN"))
     public void render(Entity e, float v, float w, float x, float y, float z, float scale, CallbackInfo c) {
-        GlStateManager.pushMatrix();
         boobs.showModel = FemaleGenderMod.getInstance().isToggled() && e == Minecraft.getMinecraft().thePlayer;
-        boobs.render(scale);
+        if (!boobs.showModel) {
+            return;
+        }
+        GlStateManager.pushMatrix();
         // move to pos when sneaking
         boobs.offsetY = e.isSneaking() ? .25F : 0F;
         boobs.offsetZ = e.isSneaking() ? .1F : 0F;
         // rotate so they face up
         boobs.rotateAngleX = 45;
+        boobs.render(scale);
         GlStateManager.popMatrix();
     }
 }

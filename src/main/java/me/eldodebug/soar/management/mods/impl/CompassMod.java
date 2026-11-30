@@ -177,7 +177,7 @@ public class CompassMod extends SimpleHUDMod {
 				}
 				
 				if(d == 1.5D) {
-					s = "300";
+					s = "330";
 				}
 				
 				this.drawCenteredText(s, (width / 2) + angle5 + 60.5F, 17 + 2.7f, 5.4F, getHudFont(1));
@@ -190,7 +190,7 @@ public class CompassMod extends SimpleHUDMod {
 				String s = "165";
 				
 				if(d == 0.0D) {
-					s = "70";
+					s = "75";
 				}
 				
 				if(d == 1.0D) {

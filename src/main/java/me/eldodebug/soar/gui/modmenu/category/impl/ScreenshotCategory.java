@@ -159,7 +159,7 @@ public class ScreenshotCategory extends Category {
 		boolean inside = MouseUtils.isInside(mouseX, mouseY, this.getX() + addX, this.getY() + addY, this.getWidth() - (addX * 2), this.getHeight() - (addY * 2) - 38);
 		boolean trash = MouseUtils.isInside(mouseX, mouseY, this.getX() + this.getWidth() - 61, this.getY() + addY + 4.5F, 16, 16);
 		
-		if(trash && mouseButton == 0) {
+		if(trash && mouseButton == 0 && currentScreenshot != null) {
 			
 			int index = screenshotManager.getScreenshots().indexOf(currentScreenshot) - 1;
 			

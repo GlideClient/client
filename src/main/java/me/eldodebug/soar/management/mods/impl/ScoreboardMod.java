@@ -66,7 +66,7 @@ public class ScoreboardMod extends HUDMod {
 			});
 			
 			if(filteredScores.size() > 15) {
-				scores = Lists.newArrayList(Iterables.skip(filteredScores, scores.size() - 15));
+				scores = Lists.newArrayList(Iterables.skip(filteredScores, filteredScores.size() - 15));
 			} else {
 				scores = filteredScores;
 			}

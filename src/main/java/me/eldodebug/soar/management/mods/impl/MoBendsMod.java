@@ -64,14 +64,14 @@ public class MoBendsMod extends Mod {
             return;
         }
         
-        for(int i = 0;i < Data_Player.dataList.size();i++){
+        for(int i = Data_Player.dataList.size() - 1; i >= 0; i--){
         	
             Data_Player data = Data_Player.dataList.get(i);
             Entity entity = mc.theWorld.getEntityByID(data.entityID);
             
             if(entity != null){
                 if(!data.entityType.equalsIgnoreCase(entity.getName())){
-                    Data_Player.dataList.remove(data);
+                    Data_Player.dataList.remove(i);
                     Data_Player.add(new Data_Player(entity.getEntityId()));
                 }else{
 
@@ -84,7 +84,7 @@ public class MoBendsMod extends Mod {
                     data.position = new Vector3f((float)entity.posX,(float)entity.posY,(float)entity.posZ);
                 }
             }else{
-                Data_Player.dataList.remove(data);
+                Data_Player.dataList.remove(i);
             }
         }
 	}
@@ -138,6 +138,7 @@ public class MoBendsMod extends Mod {
 		
 		if(!loaded) {
 			AnimatedEntity.register();
+			loaded = true;
 		}
 	}
 	

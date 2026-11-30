@@ -36,6 +36,7 @@ public class ClickEffects {
 		}
 		
 		effects.removeAll(removeEffects);
+		removeEffects.clear();
 	}
 	
 	public void addClickEffect(int mouseX, int mouseY) {

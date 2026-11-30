@@ -198,35 +198,36 @@ public class BackgroundSelector extends GlideScreen {
 
                 try {
                     FileUtils.copyFile(file, destFile);
-                    bm.addCustomBackground(destFile);
+                    mc.addScheduledTask(() -> {
+                        bm.addCustomBackground(destFile);
 
-                    CustomBackground addedBG = null;
-                    for (Background backs : bm.getBackgrounds()) {
-                        if (backs instanceof CustomBackground) {
-                            if (((CustomBackground) backs).getImage().equals(destFile)) {
-                                addedBG = (CustomBackground) backs;
+                        CustomBackground addedBG = null;
+                        for (Background backs : bm.getBackgrounds()) {
+                            if (backs instanceof CustomBackground) {
+                                if (((CustomBackground) backs).getImage().equals(destFile)) {
+                                    addedBG = (CustomBackground) backs;
+                                }
                             }
                         }
-                    }
 
-                    if (addedBG == null) return;
-                    CustomBackground theAddedBG = addedBG;
+                        if (addedBG == null) return;
+                        CustomBackground theAddedBG = addedBG;
 
-                    ElementBackgroundCard newCard = new ElementBackgroundCard(
-                            addedBG, bm,
-                            0, 0,
-                            cardWidthDefault, cardheightdefault,
-                            () -> bm.setCurrentBackground(theAddedBG),
-                            Icons.DELETE_20,
-                            () -> deleteCustomBackground(theAddedBG)
-                    );
+                        ElementBackgroundCard newCard = new ElementBackgroundCard(
+                                addedBG, bm,
+                                0, 0,
+                                cardWidthDefault, cardheightdefault,
+                                () -> bm.setCurrentBackground(theAddedBG),
+                                Icons.DELETE_20,
+                                () -> deleteCustomBackground(theAddedBG)
+                        );
 
-                    if (!cardCustom.isEmpty()) {
-                        cardCustom.add(cardCustom.size() - 1, newCard);
-                    } else {
-                        cardCustom.add(newCard);
-                    }
-
+                        if (!cardCustom.isEmpty()) {
+                            cardCustom.add(cardCustom.size() - 1, newCard);
+                        } else {
+                            cardCustom.add(newCard);
+                        }
+                    });
                 } catch (IOException e) {
                     e.printStackTrace();
                 }

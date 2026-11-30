@@ -48,7 +48,7 @@ public class HypixelMod extends Mod {
 
 	private TimerUtils tipTimer = new TimerUtils();
 
-	private HypixelGameMode currentMode;
+	private volatile HypixelGameMode currentMode;
 
 	public HypixelMod() {
 		super(Icons.QUESTION_CIRCLE_24, TranslateText.HYPIXEL, TranslateText.HYPIXEL_DESCRIPTION, ModCategory.OTHER, "hytill", false);
@@ -134,8 +134,9 @@ public class HypixelMod extends Mod {
 			S2FPacketSetSlot slotPacket = (S2FPacketSetSlot) event.getPacket();
 			ItemStack stack = slotPacket.func_149174_e();
 
-			if(stack != null && stack.getItem().equals(Items.paper) &&
-					(HypixelGameMode.isBedwars(currentMode) || HypixelGameMode.isTntGames(currentMode))) {
+			if(stack != null && stack.getItem().equals(Items.paper)
+					&& stack.hasDisplayName() && stack.getDisplayName().toLowerCase().contains("play again")
+					&& (HypixelGameMode.isBedwars(currentMode) || HypixelGameMode.isTntGames(currentMode))) {
 				sendNextGame();
 				return;
 			}
@@ -143,17 +144,25 @@ public class HypixelMod extends Mod {
 
 		if(event.getPacket() instanceof S02PacketChat) {
 			S02PacketChat chatPacket = (S02PacketChat) event.getPacket();
+			if(chatPacket.getChatComponent() == null) {
+				return;
+			}
 			String chatMessage = chatPacket.getChatComponent().getUnformattedText();
 
 			if (antiLSetting.isToggled()) {
 				Matcher matcher = ANTI_L_PATTERN.matcher(chatMessage);
-
-				event.setCancelled(matcher.find());
+				if (matcher.find()) {
+					event.setCancelled(true);
+				}
 			}
 
 			if (autoglSetting.isToggled() && chatMessage.contains("The game starts in 5")) {
 				Multithreading.schedule(() -> {
-					mc.thePlayer.sendChatMessage("/achat gl");
+					mc.addScheduledTask(() -> {
+						if(mc.thePlayer != null) {
+							mc.thePlayer.sendChatMessage("/achat gl");
+						}
+					});
 				}, autoglDelaySetting.getValueInt(), TimeUnit.SECONDS);
 			}
 		}
@@ -166,7 +175,11 @@ public class HypixelMod extends Mod {
 
 				if (autoggSetting.isToggled() && title.startsWith("\2476\247l") && title.endsWith("\247r")) {
 					Multithreading.schedule(() -> {
-						mc.thePlayer.sendChatMessage("/achat gg");
+						mc.addScheduledTask(() -> {
+							if(mc.thePlayer != null) {
+								mc.thePlayer.sendChatMessage("/achat gg");
+							}
+						});
 					}, autoggDelaySetting.getValueInt(), TimeUnit.SECONDS);
 				}
 
@@ -243,8 +256,16 @@ public class HypixelMod extends Mod {
 
 	private void sendNextGame() {
 		if(autoPlaySetting.isToggled()) {
+			HypixelGameMode mode = currentMode;
+			if(mode == null) {
+				return;
+			}
 			Multithreading.schedule(()-> {
-				mc.thePlayer.sendChatMessage(currentMode.getCommand());
+				mc.addScheduledTask(() -> {
+					if(mc.thePlayer != null) {
+						mc.thePlayer.sendChatMessage(mode.getCommand());
+					}
+				});
 			}, autoPlayDelaySetting.getValueInt(), TimeUnit.SECONDS);
 		}
 	}
