@@ -1,17 +1,16 @@
 package me.eldodebug.soar.management.event;
 
 import java.lang.reflect.Method;
-import java.util.HashMap;
-import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class EventManager {
 
-	private Map<Class<?>, ArrayHelper<Data>> REGISTRY_MAP = new HashMap<Class<?>, ArrayHelper<Data>>();
+	private final Map<Class<?>, CopyOnWriteArrayList<Data>> REGISTRY_MAP = new ConcurrentHashMap<Class<?>, CopyOnWriteArrayList<Data>>();
 
 	public void register(Object o) {
-
 		for (Method method : o.getClass().getDeclaredMethods()) {
 			if (!isMethodBad(method)) {
 				register(method, o);
@@ -28,7 +27,7 @@ public class EventManager {
 	}
 
 	@SuppressWarnings("unchecked")
-	private void register(Method method, Object o) {
+	private synchronized void register(Method method, Object o) {
 		Class<?> clazz = method.getParameterTypes()[0];
 		final Data methodData = new Data(o, method, method.getAnnotation(EventTarget.class).value());
 
@@ -36,81 +35,64 @@ public class EventManager {
 			methodData.target.setAccessible(true);
 		}
 
-		if (REGISTRY_MAP.containsKey(clazz)) {
-			if (!REGISTRY_MAP.get(clazz).contains(methodData)) {
-				REGISTRY_MAP.get(clazz).add(methodData);
+		CopyOnWriteArrayList<Data> list = REGISTRY_MAP.get(clazz);
+		if (list != null) {
+			if (!list.contains(methodData)) {
+				list.add(methodData);
 				sortListValue((Class<? extends Event>) clazz);
 			}
 		} else {
-			REGISTRY_MAP.put((Class<? extends Event>) clazz, new ArrayHelper<Data>() {
-				{
-					this.add(methodData);
-				}
-			});
+			CopyOnWriteArrayList<Data> newList = new CopyOnWriteArrayList<Data>();
+			newList.add(methodData);
+			REGISTRY_MAP.put(clazz, newList);
 		}
 	}
 
-	public void unregister(final Object o) {
-
-		for (ArrayHelper<Data> flexibalArray : REGISTRY_MAP.values()) {
-			for (Data methodData : flexibalArray) {
-				if (methodData.source.equals(o)) {
-					flexibalArray.remove(methodData);
-				}
-			}
+	public synchronized void unregister(final Object o) {
+		for (CopyOnWriteArrayList<Data> list : REGISTRY_MAP.values()) {
+			list.removeIf(methodData -> methodData.source.equals(o));
 		}
 
 		cleanMap(true);
 	}
 
-	public void unregister(final Object o, final Class<? extends Event> clazz) {
-		if (REGISTRY_MAP.containsKey(clazz)) {
-			for (final Data methodData : REGISTRY_MAP.get(clazz)) {
-				if (methodData.source.equals(o)) {
-					REGISTRY_MAP.get(clazz).remove(methodData);
-				}
-			}
-
+	public synchronized void unregister(final Object o, final Class<? extends Event> clazz) {
+		CopyOnWriteArrayList<Data> list = REGISTRY_MAP.get(clazz);
+		if (list != null) {
+			list.removeIf(methodData -> methodData.source.equals(o));
 			cleanMap(true);
 		}
 	}
 
-	public void cleanMap(boolean b) {
-
-		Iterator<Entry<Class<?>, ArrayHelper<Data>>> iterator = REGISTRY_MAP.entrySet().iterator();
-
-		while (iterator.hasNext()) {
-			if (!b || iterator.next().getValue().isEmpty()) {
-				iterator.remove();
-			}
+	public synchronized void cleanMap(boolean b) {
+		if (!b) {
+			REGISTRY_MAP.clear();
+		} else {
+			REGISTRY_MAP.entrySet().removeIf(entry -> entry.getValue().isEmpty());
 		}
 	}
 
-	public void removeEnty(Class<? extends Event> clazz) {
-
-		Iterator<Entry<Class<?>, ArrayHelper<Data>>> iterator = REGISTRY_MAP.entrySet().iterator();
-
-		while (iterator.hasNext()) {
-			if (iterator.next().getKey().equals(clazz)) {
-				iterator.remove();
-				break;
-			}
-		}
+	public synchronized void removeEnty(Class<? extends Event> clazz) {
+		REGISTRY_MAP.remove(clazz);
 	}
 
 	private void sortListValue(Class<? extends Event> clazz) {
+		CopyOnWriteArrayList<Data> current = REGISTRY_MAP.get(clazz);
+		if (current == null) {
+			return;
+		}
 
-		ArrayHelper<Data> flexibleArray = new ArrayHelper<Data>();
+		CopyOnWriteArrayList<Data> sorted = new CopyOnWriteArrayList<Data>();
 
 		for (byte b : Priority.VALUE_ARRAY) {
-			for (Data methodData : REGISTRY_MAP.get(clazz)) {
+			for (Data methodData : current) {
 				if (methodData.priority == b) {
-					flexibleArray.add(methodData);
+					sorted.add(methodData);
 				}
 			}
 		}
 
-		REGISTRY_MAP.put(clazz, flexibleArray);
+		REGISTRY_MAP.put(clazz, sorted);
 	}
 
 	private boolean isMethodBad(final Method method) {
@@ -118,14 +100,14 @@ public class EventManager {
 	}
 
 	private boolean isMethodBad(Method method, Class<? extends Event> clazz) {
-		return isMethodBad(method) || method.getParameterTypes()[0].equals(clazz);
+		return isMethodBad(method) || !method.getParameterTypes()[0].equals(clazz);
 	}
 
-	public ArrayHelper<Data> get(final Class<? extends Event> clazz) {
+	public List<Data> get(final Class<? extends Event> clazz) {
 		return REGISTRY_MAP.get(clazz);
 	}
 
-	public void shutdown() {
+	public synchronized void shutdown() {
 		REGISTRY_MAP.clear();
 	}
 

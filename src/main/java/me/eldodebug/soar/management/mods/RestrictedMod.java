@@ -1,12 +1,12 @@
 package me.eldodebug.soar.management.mods;
 
+import java.util.List;
+
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.management.notification.NotificationType;
 import me.eldodebug.soar.management.remote.blacklists.BlacklistManager;
 import me.eldodebug.soar.management.remote.blacklists.Server;
 import me.eldodebug.soar.utils.ServerUtils;
-
-import java.util.List;
 
 public class RestrictedMod {
 
@@ -16,10 +16,11 @@ public class RestrictedMod {
     BlacklistManager blm = Glide.getInstance().getBlacklistManager();
 
     public boolean checkAllowed(Mod m) {
-        if (shouldCheck) {
+        if (shouldCheck && ServerUtils.isJoinServer()) {
+            String host = ServerUtils.normalizeHost(currentServerIP);
             List<Server> servers = blm.getBlacklist();
             for (Server server : servers) {
-                if (currentServerIP.contains(server.getServerIp())) {
+                if (ServerUtils.matchesDomain(host, server.getServerIp())) {
                     List<String> blacklistedMods = server.getMods();
                     if (blacklistedMods.contains(m.getNameKey())) {
                         m.setAllowed(false);
@@ -33,15 +34,16 @@ public class RestrictedMod {
     }
 
     public void joinServer(String ip) {
+        this.currentServerIP = ServerUtils.normalizeHost(ip);
         blm.check();
     }
 
-    public void joinWorld(){
-        this.currentServerIP = ServerUtils.getServerIP();
-        for(Mod m : Glide.getInstance().getModManager().getMods()){
-            if(!checkAllowed(m) && m.isToggled()){
+    public void joinWorld() {
+        this.currentServerIP = ServerUtils.normalizeHost(ServerUtils.getServerIP());
+        for (Mod m : Glide.getInstance().getModManager().getMods()) {
+            if (!checkAllowed(m) && m.isToggled()) {
                 m.setToggled(false);
-                Glide.getInstance().getNotificationManager().post(m.getName(),  "Disabled due to serverside blacklist" , NotificationType.INFO);
+                Glide.getInstance().getNotificationManager().post(m.getName(), "Disabled due to serverside blacklist", NotificationType.INFO);
             }
         }
     }

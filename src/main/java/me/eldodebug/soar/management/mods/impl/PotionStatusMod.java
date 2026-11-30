@@ -28,7 +28,7 @@ public class PotionStatusMod extends HUDMod {
 	
 	private BooleanSetting compactSetting = new BooleanSetting(TranslateText.COMPACT, this, false);
 	
-	private Collection<PotionEffect> potions;
+	private Collection<PotionEffect> potions = java.util.Collections.emptyList();
 	
 	public PotionStatusMod() {
 		super(Icons.BEAKER_24, TranslateText.POTION_STATUS, TranslateText.POTION_STATUS_DESCRIPTION, "", false);

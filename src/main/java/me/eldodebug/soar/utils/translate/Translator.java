@@ -5,7 +5,8 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.StringJoiner;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -59,7 +60,9 @@ public class Translator {
 
     public static String translate(String text, String from, String to) throws Exception {
     	
-        URL url = new URL("https://api.cognitive.microsofttranslator.com/translate?from=" + from + "&to=" + to + "&api-version=3.0&includeSentenceLength=true");
+        String encodedFrom = URLEncoder.encode(from != null ? from : "", StandardCharsets.UTF_8.name());
+        String encodedTo = URLEncoder.encode(to != null ? to : "", StandardCharsets.UTF_8.name());
+        URL url = new URL("https://api.cognitive.microsofttranslator.com/translate?from=" + encodedFrom + "&to=" + encodedTo + "&api-version=3.0&includeSentenceLength=true");
         HttpURLConnection con = (HttpURLConnection) url.openConnection();
         con.setRequestMethod("POST");
         con.setConnectTimeout(5000);
@@ -67,10 +70,12 @@ public class Translator {
         con.setRequestProperty("Content-Type", "application/json");
         con.setRequestProperty("authorization", "Bearer " + auth());
 
-        StringJoiner sj = new StringJoiner(",", "[", "]");
-        sj.add("{\"Text\":\"" + text + "\"}");
-        
-        String jsonInputString = sj.toString();
+        JsonArray bodyArray = new JsonArray();
+        JsonObject textObj = new JsonObject();
+        textObj.addProperty("Text", text != null ? text : "");
+        bodyArray.add(textObj);
+
+        String jsonInputString = bodyArray.toString();
 
         con.setDoOutput(true);
         try (OutputStream os = con.getOutputStream()) {

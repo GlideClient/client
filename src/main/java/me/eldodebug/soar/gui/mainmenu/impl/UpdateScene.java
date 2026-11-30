@@ -22,6 +22,9 @@ public class UpdateScene extends MainMenuScene {
 		super(parent);
 	}
 
+	// todo: UI V2: Under construction, waiting for other components before able to fix this screen
+
+
 	@Override
 	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
 		

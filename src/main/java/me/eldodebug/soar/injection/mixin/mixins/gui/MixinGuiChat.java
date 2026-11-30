@@ -35,9 +35,9 @@ public class MixinGuiChat extends GuiScreen {
 	}
 	
 	@Redirect(method = "keyTyped", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiChat;sendChatMessage(Ljava/lang/String;)V"))
-	public void cancelSendMessage() {
+	public void cancelSendMessage(GuiChat instance, String msg) {
 		
-        String s = this.inputField.getText().trim();
+        String s = msg != null ? msg.trim() : this.inputField.getText().trim();
         
         if (s.length() > 0) {
         	
@@ -46,7 +46,7 @@ public class MixinGuiChat extends GuiScreen {
     				GuiChatHook.sendTranslatedMessage(s);
     			});
     		} else {
-    			this.sendChatMessage(s);
+    			instance.sendChatMessage(s);
     		}
         }
 	}

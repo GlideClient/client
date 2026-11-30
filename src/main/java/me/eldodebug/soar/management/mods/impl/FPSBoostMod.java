@@ -1,7 +1,9 @@
 package me.eldodebug.soar.management.mods.impl;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import me.eldodebug.soar.management.event.EventTarget;
-import me.eldodebug.soar.management.event.impl.EventRendererLivingEntity;
 import me.eldodebug.soar.management.event.impl.EventUpdate;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.Mod;
@@ -11,7 +13,7 @@ import me.eldodebug.soar.management.mods.settings.impl.NumberSetting;
 import me.eldodebug.soar.management.nanovg.font.Icons;
 import me.eldodebug.soar.utils.ServerUtils;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityArmorStand;
+import net.minecraft.entity.player.EntityPlayer;
 
 public class FPSBoostMod extends Mod {
 
@@ -30,11 +32,15 @@ public class FPSBoostMod extends Mod {
 	@EventTarget
 	public void onUpdate(EventUpdate event) {
 		
-		if(removeBotSetting.isToggled()) {
+		if(removeBotSetting.isToggled() && mc.theWorld != null) {
+			List<Entity> toRemove = new ArrayList<Entity>();
 			for(Entity entity : mc.theWorld.loadedEntityList) {
-				if(entity.isInvisible() && !ServerUtils.isInTablist(entity)) {
-					mc.theWorld.removeEntity(entity);
+				if(entity instanceof EntityPlayer && entity != mc.thePlayer && entity.isInvisible() && !ServerUtils.isInTablist(entity)) {
+					toRemove.add(entity);
 				}
+			}
+			for(Entity entity : toRemove) {
+				mc.theWorld.removeEntity(entity);
 			}
 		}
 	}

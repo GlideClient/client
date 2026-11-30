@@ -227,7 +227,8 @@ public class ProfileCategory extends Category {
 			
 			if(MouseUtils.isInside(mouseX, mouseY, this.getX() + this.getWidth() - 124, this.getY() + this.getHeight() - 44,  100, 21) && mouseButton == 0) {
 				
-				if(!nameBox.getText().isEmpty()) {
+				String rawName = nameBox.getText().trim();
+				if(!rawName.isEmpty() && rawName.matches("[A-Za-z0-9 _-]+")) {
 					
 					String serverIp = "";
 					
@@ -235,10 +236,13 @@ public class ProfileCategory extends Category {
 						serverIp = serverIpBox.getText();
 					}
 					
-					profileManager.save(new File(fileManager.getProfileDir(), nameBox.getText() + ".json"), serverIp, ProfileType.ALL, currentIcon);
-					profileManager.loadProfiles(false);
-					
-					openProfile = false;
+					File profileDir = fileManager.getProfileDir();
+					File profileFile = new File(profileDir, rawName + ".json");
+					if(profileFile.toPath().toAbsolutePath().normalize().startsWith(profileDir.toPath().toAbsolutePath().normalize())) {
+						profileManager.save(profileFile, serverIp, ProfileType.ALL, currentIcon);
+						profileManager.loadProfiles(false);
+						openProfile = false;
+					}
 				}
 			}
 		} else {

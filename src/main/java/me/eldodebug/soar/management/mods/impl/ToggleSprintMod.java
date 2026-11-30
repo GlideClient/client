@@ -3,6 +3,7 @@ package me.eldodebug.soar.management.mods.impl;
 import me.eldodebug.soar.management.event.impl.EventNVG;
 import me.eldodebug.soar.management.nanovg.font.Icons;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import me.eldodebug.soar.management.event.EventTarget;
 import me.eldodebug.soar.management.event.impl.EventRender2D;
@@ -49,8 +50,18 @@ public class ToggleSprintMod extends SimpleHUDMod {
 	
 	@EventTarget
 	public void onTick(EventTick event) {
+		if(mc.thePlayer == null) {
+			return;
+		}
 		
-		boolean down = Keyboard.isKeyDown(mc.gameSettings.keyBindSprint.getKeyCode());
+		int keyCode = mc.gameSettings.keyBindSprint.getKeyCode();
+		boolean down;
+		if(keyCode < 0) {
+			int button = keyCode + 100;
+			down = button >= 0 && button < Mouse.getButtonCount() && Mouse.isButtonDown(button);
+		} else {
+			down = keyCode > 0 && keyCode < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(keyCode);
+		}
 		
 		if(alwaysSetting.isToggled() || mc.currentScreen != null) {
 			return;

@@ -154,6 +154,9 @@ public class KillEffectsMod extends Mod {
 
 	@EventTarget
 	public void onTick(EventTick event) {
+		if (mc.theWorld == null) {
+			return;
+		}
 		for (PhysicsParticle particle : new ArrayList<>(physicsParticles)) {
 			particle.update();
 
@@ -209,6 +212,9 @@ public class KillEffectsMod extends Mod {
 			velocityX *= FRICTION;
 			velocityZ *= FRICTION;
 
+			if (mc.theWorld == null) {
+				return;
+			}
 			BlockPos blockPos = new BlockPos(posX, posY - size, posZ);
 			Block blockBelow = mc.theWorld.getBlockState(blockPos).getBlock();
 

@@ -47,7 +47,7 @@ public class BloodParticlesMod extends Mod {
 	
 	@EventTarget
 	public void onUpdate(EventUpdate event) {
-		if(mc.objectMouseOver != null & mc.objectMouseOver.entityHit != null) {
+		if(mc.objectMouseOver != null && mc.objectMouseOver.entityHit != null) {
 			if(mc.objectMouseOver.entityHit instanceof EntityLivingBase) {
 				target = (EntityLivingBase) mc.objectMouseOver.entityHit;
 			}

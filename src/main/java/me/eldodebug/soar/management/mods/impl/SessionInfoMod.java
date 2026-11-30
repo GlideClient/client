@@ -75,7 +75,7 @@ public class SessionInfoMod extends HUDMod {
 	
             String message = StringUtils.stripControlCodes(chatMessage);
             
-            if (!message.contains(":") && Arrays.stream(killTrigger).anyMatch(message.replace(mc.thePlayer.getName(), "*")::contains)) {
+            if (mc.thePlayer != null && !message.contains(":") && Arrays.stream(killTrigger).anyMatch(message.replace(mc.thePlayer.getName(), "*")::contains)) {
                 killCount++;
             }
         }

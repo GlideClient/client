@@ -1,6 +1,7 @@
 package me.eldodebug.soar.management.event;
 
 import java.lang.reflect.InvocationTargetException;
+import java.util.List;
 
 import me.eldodebug.soar.Glide;
 
@@ -26,7 +27,7 @@ public abstract class Event {
 		
 		Glide instance = Glide.getInstance();
 		EventManager eventManager = instance.getEventManager();
-		ArrayHelper<Data> dataList = eventManager.get(event.getClass());
+		List<Data> dataList = eventManager.get(event.getClass());
 		
 		if (dataList != null) {
 			for (Data data : dataList) {

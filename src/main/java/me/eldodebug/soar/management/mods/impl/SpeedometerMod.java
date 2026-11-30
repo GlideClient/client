@@ -74,7 +74,7 @@ public class SpeedometerMod extends SimpleHUDMod {
 			this.setWidth(155);
 			this.setHeight(100);
 		}else {
-			this.draw();
+			nvg.setupAndDraw(() -> this.draw());
 		}
 	}
 	

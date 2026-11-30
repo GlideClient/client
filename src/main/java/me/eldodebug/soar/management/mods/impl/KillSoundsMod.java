@@ -61,7 +61,7 @@ public class KillSoundsMod extends Mod {
 	
 	@EventTarget
 	public void onUpdate(EventUpdate event) {
-		if(mc.objectMouseOver != null & mc.objectMouseOver.entityHit != null) {
+		if(mc.objectMouseOver != null && mc.objectMouseOver.entityHit != null) {
 			if(mc.objectMouseOver.entityHit instanceof EntityLivingBase) {
 				target = (EntityLivingBase) mc.objectMouseOver.entityHit;
 			}
@@ -71,7 +71,7 @@ public class KillSoundsMod extends Mod {
 	@EventTarget
 	public void onPreMotionUpdate(EventMotionUpdate event) {
 		
-		if (target != null && !mc.theWorld.loadedEntityList.contains(target) && mc.thePlayer.getDistanceSq(target.posX, mc.thePlayer.posY, target.posZ) < 100) {
+		if (target != null && mc.theWorld != null && mc.thePlayer != null && !mc.theWorld.loadedEntityList.contains(target) && mc.thePlayer.getDistanceSq(target.posX, mc.thePlayer.posY, target.posZ) < 100) {
 			
 			if (mc.thePlayer.ticksExisted > 3) {
 				

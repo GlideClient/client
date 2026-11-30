@@ -13,6 +13,6 @@ public class ScreenshotCommand extends Command {
 	@Override
 	public void onCommand(String message) {
 		mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(EnumChatFormatting.RED + "This command has been deprecated."));
-		mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(EnumChatFormatting.WHITE + "Please use the screenshot notification or the screenshot viewer in the Glide Menu."));
+		mc.ingameGUI.getChatGUI().printChatMessage(new ChatComponentText(EnumChatFormatting.WHITE + "Please use the screenshot notification or the screenshot viewer in the GlideMenu."));
 	}
 }

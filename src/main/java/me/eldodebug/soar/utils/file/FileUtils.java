@@ -72,28 +72,44 @@ public class FileUtils {
     }
     
     public static void unzip(final File file, final File dest) {
-        try {
-            ZipInputStream zis = new ZipInputStream(new FileInputStream(file));
+        final int maxEntries = 2048;
+        final long maxTotalBytes = 256L * 1024L * 1024L;
+        int entryCount = 0;
+        long totalBytes = 0L;
+
+        try (ZipInputStream zis = new ZipInputStream(new FileInputStream(file))) {
+            final java.nio.file.Path destPath = dest.getCanonicalFile().toPath();
             ZipEntry ze;
+            final byte[] buffer = new byte[4096];
             while ((ze = zis.getNextEntry()) != null) {
-                final File f = new File(dest, ze.getName());
+                if (++entryCount > maxEntries) {
+                    throw new IOException("Zip archive exceeds maximum entry limit");
+                }
+                final File f = new File(dest, ze.getName()).getCanonicalFile();
+                if (!f.toPath().startsWith(destPath)) {
+                    throw new IOException("Blocked zip slip entry: " + ze.getName());
+                }
                 if (ze.isDirectory()) {
                     f.mkdirs();
-                }
-                else {
-                    final FileOutputStream fos = new FileOutputStream(f);
-                    final byte[] buffer = new byte[1024];
-                    int len;
-                    while ((len = zis.read(buffer)) > 0) {
-                        fos.write(buffer, 0, len);
+                } else {
+                    File parent = f.getParentFile();
+                    if (parent != null && !parent.exists()) {
+                        parent.mkdirs();
                     }
-                    fos.close();
+                    try (FileOutputStream fos = new FileOutputStream(f)) {
+                        int len;
+                        while ((len = zis.read(buffer)) > 0) {
+                            totalBytes += len;
+                            if (totalBytes > maxTotalBytes) {
+                                throw new IOException("Zip archive exceeds maximum uncompressed size");
+                            }
+                            fos.write(buffer, 0, len);
+                        }
+                    }
                 }
             }
-            zis.close();
-        }
-        catch (Exception e) {
-        	e.printStackTrace();
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
     
@@ -284,27 +300,28 @@ public class FileUtils {
      * This code accepts a path and tries to open it in the file browser
      */
     public static void openFolderAtPath(File folder) {
-            String absolutePath = folder.getAbsolutePath();
-
-            if (Util.getOSType() == Util.EnumOS.OSX) {
-                try {
-                    Runtime.getRuntime().exec(new String[] {"/usr/bin/open", absolutePath}); return;
-                } catch (IOException ignored) {}
-            }
-            else if (Util.getOSType() == Util.EnumOS.WINDOWS) {
-                try {
-                    Runtime.getRuntime().exec(String.format("cmd.exe /C start \"Open file\" \"%s\"", absolutePath)); return;
-                } catch (IOException ignored) {}
-            }
-
-            try {
-                Class<?> oclass = Class.forName("java.awt.Desktop");
-                Object object = oclass.getMethod("getDesktop", new Class[0]).invoke(null);
-                oclass.getMethod("browse", new Class[] {URI.class}).invoke(object, folder.toURI());
-            } catch (Throwable throwable) {
-                 Sys.openURL("file://" + absolutePath);
-            }
-
+        if (folder == null || !folder.exists() || !folder.isDirectory()) {
+            return;
         }
+
+        try {
+            File canonical = folder.getCanonicalFile();
+            if (Util.getOSType() == Util.EnumOS.OSX) {
+                new ProcessBuilder("/usr/bin/open", canonical.getPath()).start();
+                return;
+            } else if (Util.getOSType() == Util.EnumOS.WINDOWS) {
+                new ProcessBuilder("explorer.exe", canonical.getPath()).start();
+                return;
+            }
+
+            if (java.awt.Desktop.isDesktopSupported()) {
+                java.awt.Desktop.getDesktop().open(canonical);
+                return;
+            }
+            Sys.openURL(canonical.toURI().toString());
+        } catch (Throwable throwable) {
+            GlideLogger.error("Failed to open folder", throwable);
+        }
+    }
 
 }

@@ -316,12 +316,13 @@ public class ProfileManager {
 									ImageSetting iSetting = (ImageSetting) s;
 									
 									File cacheDir = new File(fileManager.getCacheDir(), "custom-image");
+									String fileName = JsonUtils.getStringProperty(sJsonObject, s.getNameKey(), null);
 									
-									if(cacheDir.exists()) {
+									if(cacheDir.exists() && fileName != null && !fileName.isEmpty() && !fileName.contains("/") && !fileName.contains("\\") && !fileName.contains("..")) {
 										
-										File image = new File(cacheDir, JsonUtils.getStringProperty(sJsonObject, s.getNameKey(), null));
+										File image = new File(cacheDir, fileName);
 										
-										if(image != null && image.exists()) {
+										if(image.toPath().toAbsolutePath().normalize().startsWith(cacheDir.toPath().toAbsolutePath().normalize()) && image.isFile()) {
 											iSetting.setImage(image);
 										}
 									}
@@ -332,13 +333,14 @@ public class ProfileManager {
 									SoundSetting sSetting = (SoundSetting) s;
 									
 									File cacheDir = new File(fileManager.getCacheDir(), "custom-sound");
+									String fileName = JsonUtils.getStringProperty(sJsonObject, s.getNameKey(), null);
 									
-									if(cacheDir.exists()) {
+									if(cacheDir.exists() && fileName != null && !fileName.isEmpty() && !fileName.contains("/") && !fileName.contains("\\") && !fileName.contains("..")) {
 										
-										File image = new File(cacheDir, JsonUtils.getStringProperty(sJsonObject, s.getNameKey(), null));
+										File sound = new File(cacheDir, fileName);
 										
-										if(image != null && image.exists()) {
-											sSetting.setSound(image);
+										if(sound.toPath().toAbsolutePath().normalize().startsWith(cacheDir.toPath().toAbsolutePath().normalize()) && sound.isFile()) {
+											sSetting.setSound(sound);
 										}
 									}
 								}

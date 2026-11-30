@@ -111,7 +111,9 @@ public class ArrayHelper<T> implements Iterable<T> {
 
 			@Override
 			public void remove() {
-				ArrayHelper.this.remove(ArrayHelper.this.get(this.index));
+				if (this.index > 0) {
+					ArrayHelper.this.remove(ArrayHelper.this.get(--this.index));
+				}
 			}
 		};
 

@@ -15,6 +15,8 @@ import java.awt.*;
 
 public class UpdateScreen extends GlideScreen {
 
+    //todo: ui v2, menu needs to be redone once i can get more other comps done
+
     int startX = 15, startY = 35;
     Update u;
 

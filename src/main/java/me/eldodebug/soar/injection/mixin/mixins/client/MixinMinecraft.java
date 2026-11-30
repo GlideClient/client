@@ -414,16 +414,6 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
 		}
 	}
     
-    @Redirect(method = "clickMouse", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/EntityPlayerSP;swingItem()V"))
-    private void redirectSwing() {
-    		thePlayer.swingItem();
-    }
-    
-    @Redirect(method = "clickMouse", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/PlayerControllerMP;attackEntity(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/entity/Entity;)V"))
-    private void redirectAttack() {
-    		playerController.attackEntity(thePlayer, objectMouseOver.entityHit);
-    }
-    
 	@Overwrite
 	public static int getDebugFPS() {
 		

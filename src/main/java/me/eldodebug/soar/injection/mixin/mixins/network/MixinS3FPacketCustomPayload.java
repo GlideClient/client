@@ -18,7 +18,7 @@ public class MixinS3FPacketCustomPayload {
 
     @Inject(method = "processPacket(Lnet/minecraft/network/play/INetHandlerPlayClient;)V", at = @At("TAIL"))
     private void releaseData(INetHandlerPlayClient handler, CallbackInfo ci) {
-        if (this.data != null) {
+        if (this.data != null && this.data.refCnt() > 0) {
             this.data.release();
         }
     }
