@@ -1,15 +1,9 @@
 package me.eldodebug.soar.gui.gamemenus.backgrounds;
 
 import me.eldodebug.soar.Glide;
-import me.eldodebug.soar.gui.gamemenus.backgrounds.impl.AbstractBackground;
-import me.eldodebug.soar.gui.gamemenus.backgrounds.impl.CustomBackgroundRenderer;
-import me.eldodebug.soar.gui.gamemenus.backgrounds.impl.DefaultBackgroundRenderer;
-import me.eldodebug.soar.gui.gamemenus.backgrounds.impl.PanoramaBackgroundRenderer;
+import me.eldodebug.soar.gui.gamemenus.backgrounds.impl.*;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
-import me.eldodebug.soar.management.profile.mainmenu.impl.Background;
-import me.eldodebug.soar.management.profile.mainmenu.impl.CustomBackground;
-import me.eldodebug.soar.management.profile.mainmenu.impl.DefaultBackground;
-import me.eldodebug.soar.management.profile.mainmenu.impl.PanoramaBackground;
+import me.eldodebug.soar.management.profile.mainmenu.impl.*;
 import net.minecraft.client.gui.ScaledResolution;
 
 public class BackgroundsHandler {
@@ -31,6 +25,8 @@ public class BackgroundsHandler {
             currentBackground = new CustomBackgroundRenderer();
         } else if (background instanceof PanoramaBackground) {
             currentBackground = new PanoramaBackgroundRenderer();
+        } else if (background instanceof ShaderBackground) {
+            currentBackground = new ShaderBackgroundRenderer();
         }
 
         currentBackground.init();
