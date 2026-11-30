@@ -71,11 +71,9 @@ public class RenderTarget {
         if (drawing) {
             throw new IllegalStateException("Still drawing");
         }
-        initialized = false;
+        framebuffer.createBindFramebuffer(width, height);
         this.width = width;
         this.height = height;
-        framebuffer.deleteFramebuffer();
-        init();
     }
 
     public int getWidth() {

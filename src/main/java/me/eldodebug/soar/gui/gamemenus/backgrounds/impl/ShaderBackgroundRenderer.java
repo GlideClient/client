@@ -37,8 +37,18 @@ public class ShaderBackgroundRenderer extends AbstractBackground {
 
     @Override
     public void update(float width, float height) {
-        if (target.getWidth() != (int) width || target.getHeight() != (int) height) {
-            target.resize(Math.max(1, (int) width), Math.max(1, (int) height));
+    }
+
+    private void resizeTargetToDisplay(NanoVGManager nvg) {
+        if (target.getWidth() != mc.displayWidth || target.getHeight() != mc.displayHeight) {
+            if (nvgImage != 0) {
+                NanoVG.nvgDeleteImage(nvg.getContext(), nvgImage);
+                nvgImage = 0;
+            }
+            imageTexture = 0;
+            imageWidth = 0;
+            imageHeight = 0;
+            target.resize(Math.max(1, mc.displayWidth), Math.max(1, mc.displayHeight));
         }
     }
 
@@ -46,9 +56,7 @@ public class ShaderBackgroundRenderer extends AbstractBackground {
     public void draw(ScaledResolution sr, Glide instance, NanoVGManager nvg, float partialTicks) {
         float renderWidth = sr.getScaledWidth();
         float renderHeight = sr.getScaledHeight();
-        if (target.getWidth() != (int) renderWidth || target.getHeight() != (int) renderHeight) {
-            target.resize(Math.max(1, (int) renderWidth), Math.max(1, (int) renderHeight));
-        }
+        resizeTargetToDisplay(nvg);
 
         ShaderBackground cbg = (ShaderBackground) instance.getProfileManager().getBackgroundManager().getCurrentBackground();
         if (!cbg.equals(this.bg)) {
@@ -73,10 +81,15 @@ public class ShaderBackgroundRenderer extends AbstractBackground {
         GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.pushMatrix();
         GlStateManager.loadIdentity();
+        GL11.glClearColor(0, 0, 0, 1);
+        GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glColorMask(true, true, true, false);
         try {
             bg.getShader().attach();
             bg.getShader().uniform(Uniform.makeFloat("time", (float) (Sys.getTime() - INIT_TIME) / Sys.getTimerResolution()));
-            bg.getShader().uniform(Uniform.makeVec2("resolution", renderWidth, renderHeight));
+            bg.getShader().uniform(Uniform.makeVec2("resolution", target.getWidth(), target.getHeight()));
             bg.getShader().uniform(Uniform.makeVec2("mouse", (float) Mouse.getX() / Display.getWidth(), (float) (Display.getHeight() - Mouse.getY()) / Display.getHeight()));
             bg.getShader().rect(0, 0, renderWidth, renderHeight);
         } finally {
@@ -90,15 +103,15 @@ public class ShaderBackgroundRenderer extends AbstractBackground {
         }
 
         int texture = target.getTextureID();
-        if (imageTexture != texture || imageWidth != (int) renderWidth || imageHeight != (int) renderHeight) {
+        if (imageTexture != texture || imageWidth != target.getWidth() || imageHeight != target.getHeight()) {
             if (nvgImage != 0) {
                 NanoVG.nvgDeleteImage(nvg.getContext(), nvgImage);
             }
             nvgImage = NanoVGGL2.nvglCreateImageFromHandle(
-                    nvg.getContext(), texture, (int) renderWidth, (int) renderHeight, NanoVG.NVG_IMAGE_FLIPY);
+                    nvg.getContext(), texture, target.getWidth(), target.getHeight(), NanoVG.NVG_IMAGE_FLIPY);
             imageTexture = texture;
-            imageWidth = (int) renderWidth;
-            imageHeight = (int) renderHeight;
+            imageWidth = target.getWidth();
+            imageHeight = target.getHeight();
         }
 
         nvg.setupAndDraw(() -> {

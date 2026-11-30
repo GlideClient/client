@@ -63,7 +63,7 @@ public class ShaderBackground extends Background {
                     GlStateManager.matrixMode(GL11.GL_MODELVIEW);
                     GlStateManager.pushMatrix();
                     GlStateManager.loadIdentity();
-                    GlStateManager.clearColor(0, 0, 0, 255);
+                    GlStateManager.clearColor(0, 0, 0, 1);
                     GlStateManager.clear(GL11.GL_COLOR_BUFFER_BIT);
                     try {
                         previewShader.attach();
