@@ -76,6 +76,11 @@ public class GuiSplashScreen {
     		mc.updateDisplay();
 		}
 		
+		if (framebuffer != null) {
+			framebuffer.deleteFramebuffer();
+			framebuffer = null;
+		}
+		
 		Glide.getInstance().setNanoVGManager(nvg);
 	}
 }

@@ -142,7 +142,7 @@ public class AccentColorSelectScene extends MainMenuScene {
 			index++;
 		}
 		
-		if(MouseUtils.isInside(mouseX, mouseY, x + width - 86, y + height - 26, 80, 20) && mouseButton == 0) {
+		if(MouseUtils.isInside(mouseX, mouseY, x + width - 108, y + height - 26, 96, 20) && mouseButton == 0) {
 			Glide.getInstance().getColorManager().setCurrentColor(currentColor);
 			fadeAnimation.setDirection(Direction.BACKWARDS);
 		}

@@ -96,7 +96,7 @@ public class JsonUtils {
         
         for (int i = 0; i < tokens.length; i++) {
 
-            JsonElement child = parent.get(tokens[i].replace("\\.", ","));
+            JsonElement child = parent.get(tokens[i].replace("\\,", ","));
             
             if (i + 1 == tokens.length) {
                 return child;

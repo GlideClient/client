@@ -27,7 +27,7 @@ public class HorseStatsMod extends HUDMod {
 		String speed = "Speed: 0.0 b/s";
 		String jump = "Jump: 0.0 Blocks";
 		
-		if(mc.objectMouseOver.entityHit instanceof EntityHorse) {
+		if(mc.objectMouseOver != null && mc.objectMouseOver.entityHit instanceof EntityHorse && mc.thePlayer != null) {
 			
 			EntityHorse horse = (EntityHorse) mc.objectMouseOver.entityHit;
 			

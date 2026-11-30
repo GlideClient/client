@@ -22,6 +22,9 @@ public class UpdateScene extends MainMenuScene {
 		super(parent);
 	}
 
+	// todo: UI V2: Under construction, waiting for other components before able to fix this screen
+
+
 	@Override
 	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
 		
@@ -68,7 +71,12 @@ public class UpdateScene extends MainMenuScene {
 			int acY = sr.getScaledHeight() / 2 - (acHeight / 2);
 			Glide instance = Glide.getInstance();
 			if (MouseUtils.isInside(mouseX, mouseY, acX + acWidth/2 - 90, acY + acHeight - 64, 180, 20)) {
-				try{ Desktop.getDesktop().browse(new URI(instance.getUpdateInstance().getUpdateLink())); } catch (Exception ignored) {}
+				try {
+					URI uri = instance.getUpdateInstance().getSafeUpdateUri();
+					if (uri != null) {
+						Desktop.getDesktop().browse(uri);
+					}
+				} catch (Exception ignored) {}
 			}
 			if (MouseUtils.isInside(mouseX, mouseY, acX + acWidth/2 - 90, acY + acHeight - 32, 180, 20)) {
 				exitGui();

@@ -12,6 +12,7 @@ ext {
     lwjgl3NativeModules = [
             'nanovg',
             'stb',
+            'tinyfd',
             'sdl'
     ]
 

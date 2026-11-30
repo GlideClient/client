@@ -37,6 +37,8 @@ import net.minecraft.util.ResourceLocation;
 
 public class KillEffectsMod extends Mod {
 
+	private static final ResourceLocation CIRCLE_TEXTURE = new ResourceLocation("soar/circle.png");
+
 	private ArrayList<EntityLivingBase> trackedEntities = new ArrayList<>();
 	private int entityID;
 	private ArrayList<PhysicsParticle> physicsParticles = new ArrayList<>();
@@ -152,6 +154,9 @@ public class KillEffectsMod extends Mod {
 
 	@EventTarget
 	public void onTick(EventTick event) {
+		if (mc.theWorld == null) {
+			return;
+		}
 		for (PhysicsParticle particle : new ArrayList<>(physicsParticles)) {
 			particle.update();
 
@@ -207,6 +212,9 @@ public class KillEffectsMod extends Mod {
 			velocityX *= FRICTION;
 			velocityZ *= FRICTION;
 
+			if (mc.theWorld == null) {
+				return;
+			}
 			BlockPos blockPos = new BlockPos(posX, posY - size, posZ);
 			Block blockBelow = mc.theWorld.getBlockState(blockPos).getBlock();
 
@@ -266,7 +274,7 @@ public class KillEffectsMod extends Mod {
 
 			float size = (float) (this.size * alpha);
 
-			mc.getTextureManager().bindTexture(new ResourceLocation("soar/circle.png"));
+			mc.getTextureManager().bindTexture(CIRCLE_TEXTURE);
 			worldrenderer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
 			worldrenderer.pos(-size, -size, 0).tex(0,0).endVertex();
 			worldrenderer.pos(-size, size, 0).tex(0,1).endVertex();

@@ -28,7 +28,7 @@ public class PotionStatusMod extends HUDMod {
 	
 	private BooleanSetting compactSetting = new BooleanSetting(TranslateText.COMPACT, this, false);
 	
-	private Collection<PotionEffect> potions;
+	private Collection<PotionEffect> potions = java.util.Collections.emptyList();
 	
 	public PotionStatusMod() {
 		super(Icons.BEAKER_24, TranslateText.POTION_STATUS, TranslateText.POTION_STATUS_DESCRIPTION, "", false);
@@ -49,6 +49,8 @@ public class PotionStatusMod extends HUDMod {
 		drawNanoVG(event.renderer());
 	}
 
+	private static final ResourceLocation INVENTORY_TEXTURE = new ResourceLocation("textures/gui/container/inventory.png");
+
 	@EventTarget
 	public void onRender2D(EventRender2D event) {
 		if (!potions.isEmpty()) {
@@ -60,7 +62,7 @@ public class PotionStatusMod extends HUDMod {
             	
                 Potion potion = Potion.potionTypes[potioneffect.getPotionID()];
                 GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            	mc.getTextureManager().bindTexture(new ResourceLocation("textures/gui/container/inventory.png"));
+            	mc.getTextureManager().bindTexture(INVENTORY_TEXTURE);
                 int index = potion.getStatusIconIndex();
                 GlStateManager.enableBlend();
                 

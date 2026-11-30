@@ -62,7 +62,7 @@ public abstract class MixinRendererLivingEntity <T extends EntityLivingBase> ext
 					GlStateManager.translate((float)x, (float)y + entity.height + 0.5F - (entity.isChild() ? entity.height / 2.0F : 0.0F), (float)z);
 					GL11.glNormal3f(0.0F, 1.0F, 0.0F);
 					GlStateManager.rotate(-this.renderManager.playerViewY, 0.0F, 1.0F, 0.0F);
-					GlStateManager.rotate(this.renderManager.playerViewX, 1.0F, 0.0F, 0.0F);
+					GlStateManager.rotate(this.renderManager.playerViewX * (Minecraft.getMinecraft().gameSettings.thirdPersonView == 2 ? -1 : 1), 1.0F, 0.0F, 0.0F);
 					GlStateManager.scale(-0.02666667F, -0.02666667F, 0.02666667F);
 					GlStateManager.translate(0.0F, 9.374999F, 0.0F);
 					GlStateManager.disableLighting();
@@ -119,7 +119,7 @@ public abstract class MixinRendererLivingEntity <T extends EntityLivingBase> ext
 	
     @Redirect(method = "renderName(Lnet/minecraft/entity/EntityLivingBase;DDD)V", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/entity/RenderManager;playerViewX:F"))
     private float fixNametagPerspective(RenderManager instance) {
-        return instance.playerViewX * Minecraft.getMinecraft().gameSettings.thirdPersonView == 2 ? -1 : 1;
+        return instance.playerViewX * (Minecraft.getMinecraft().gameSettings.thirdPersonView == 2 ? -1 : 1);
     }
     
 	@Inject(method = "renderModel", at = @At("TAIL"))

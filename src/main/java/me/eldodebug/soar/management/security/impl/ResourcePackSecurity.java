@@ -1,7 +1,6 @@
 package me.eldodebug.soar.management.security.impl;
 
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
@@ -14,40 +13,56 @@ public class ResourcePackSecurity extends SecurityFeature {
 
 	@EventTarget
 	public void onReceivePacket(EventReceivePacket event) {
-        if (event.getPacket() instanceof S48PacketResourcePackSend) {
-            S48PacketResourcePackSend pack = ((S48PacketResourcePackSend) event.getPacket());
+		if (event.getPacket() instanceof S48PacketResourcePackSend) {
+			S48PacketResourcePackSend pack = (S48PacketResourcePackSend) event.getPacket();
 
-            String url = pack.getURL();
-            String hash = pack.getHash();
+			String url = pack.getURL();
+			String hash = pack.getHash();
 
-            if (url.toLowerCase().startsWith("level://")) {
-                if(check(url, hash)) {
-                	event.setCancelled(true);
-                }
-            }
-        }
+			if (isInvalid(url, hash)) {
+				event.setCancelled(true);
+			}
+		}
 	}
-	
-    private boolean check(String url, String hash) {
-        try {
-            URI uri = new URI(url);
 
-            String scheme = uri.getScheme();
-            boolean isLevelProtocol = "level".equals(scheme);
+	private boolean isInvalid(String url, String hash) {
+		if (url == null || url.trim().isEmpty()) {
+			return true;
+		}
 
-            if (!("http".equals(scheme) || "https".equals(scheme) || isLevelProtocol)) {
-                throw new URISyntaxException(url, "Wrong protocol");
-            }
+		if (hash != null && !hash.isEmpty() && !hash.matches("[0-9a-fA-F]{1,64}")) {
+			return true;
+		}
 
-            url = URLDecoder.decode(url.substring("level://".length()), StandardCharsets.UTF_8.toString());
+		try {
+			URI uri = new URI(url);
+			String scheme = uri.getScheme();
+			if (scheme == null) {
+				return true;
+			}
 
-            if (isLevelProtocol && (url.contains("..") || !url.endsWith("/resources.zip"))) {
-                throw new URISyntaxException(url, "Invalid levelstorage resource pack path");
-            }
+			String lowerScheme = scheme.toLowerCase();
+			boolean isLevelProtocol = "level".equals(lowerScheme);
+			boolean isHttp = "http".equals(lowerScheme) || "https".equals(lowerScheme);
 
-            return false;
-        } catch (Exception e) {
-            return true;
-        }
-    }
+			if (!isHttp && !isLevelProtocol) {
+				return true;
+			}
+
+			if (isHttp) {
+				String host = uri.getHost();
+				return host == null || host.isEmpty();
+			}
+
+			String rawPath = url.substring("level://".length());
+			String decoded = URLDecoder.decode(rawPath, StandardCharsets.UTF_8.name());
+			if (decoded.contains("..") || decoded.contains("\\") || decoded.startsWith("/") || !decoded.endsWith("/resources.zip")) {
+				return true;
+			}
+
+			return false;
+		} catch (Exception e) {
+			return true;
+		}
+	}
 }

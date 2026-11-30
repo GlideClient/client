@@ -31,7 +31,6 @@ import me.eldodebug.soar.utils.animation.normal.other.SmoothStepAnimation;
 import me.eldodebug.soar.utils.mouse.MouseUtils;
 
 public class ProfileCategory extends Category {
-// todo: ADD SCROLL tf why isnt that here xd
 	private ProfileType currentType;
 	private Animation profileAnimation;
 	private boolean openProfile;
@@ -84,7 +83,7 @@ public class ProfileCategory extends Category {
 		
 		// Draw profile scene
 		nvg.save();
-		nvg.translate((float) -(600 - (profileAnimation.getValue() * 600)), 0);
+		nvg.translate((float) -(600 - (profileAnimation.getValue() * 600)), scroll.getValue());
 		
 		for(ProfileType t : ProfileType.values()) {
 			
@@ -121,7 +120,7 @@ public class ProfileCategory extends Category {
 				nvg.drawRoundedImage(p.getIcon().getIcon(), this.getX() + 15 + offsetX + 6, this.getY() + offsetY + 6, 34, 34, 6);
 			}
 			
-			if(p.getName() != "") {
+			if(p.getName() != null && !p.getName().isEmpty()) {
 				nvg.drawText(nvg.getLimitText(p.getName(), 10, Fonts.MEDIUM, 68), this.getX() + 62 + offsetX, this.getY() + offsetY + 9, palette.getFontColor(ColorType.DARK), 10, Fonts.MEDIUM);
 			}
 			
@@ -146,6 +145,10 @@ public class ProfileCategory extends Category {
 			
 			index++;
 		}
+		
+		int visibleCount = index - 1;
+		int rows = (visibleCount + 2) / 3;
+		scroll.setMaxScroll(Math.max(0, (36 + rows * 56) - this.getHeight()));
 		
 		nvg.restore();
 		
@@ -227,7 +230,8 @@ public class ProfileCategory extends Category {
 			
 			if(MouseUtils.isInside(mouseX, mouseY, this.getX() + this.getWidth() - 124, this.getY() + this.getHeight() - 44,  100, 21) && mouseButton == 0) {
 				
-				if(!nameBox.getText().isEmpty()) {
+				String rawName = nameBox.getText().trim();
+				if(!rawName.isEmpty() && rawName.matches("[A-Za-z0-9 _-]+")) {
 					
 					String serverIp = "";
 					
@@ -235,13 +239,18 @@ public class ProfileCategory extends Category {
 						serverIp = serverIpBox.getText();
 					}
 					
-					profileManager.save(new File(fileManager.getProfileDir(), nameBox.getText() + ".json"), serverIp, ProfileType.ALL, currentIcon);
-					profileManager.loadProfiles(false);
-					
-					openProfile = false;
+					File profileDir = fileManager.getProfileDir();
+					File profileFile = new File(profileDir, rawName + ".json");
+					if(profileFile.toPath().toAbsolutePath().normalize().startsWith(profileDir.toPath().toAbsolutePath().normalize())) {
+						profileManager.save(profileFile, serverIp, ProfileType.ALL, currentIcon);
+						profileManager.loadProfiles(false);
+						openProfile = false;
+					}
 				}
 			}
 		} else {
+			
+			offsetY = 13 + scroll.getValue();
 			
 			for(ProfileType t : ProfileType.values()) {
 				
@@ -251,6 +260,7 @@ public class ProfileCategory extends Category {
 					
 					if(MouseUtils.isInside(mouseX, mouseY, this.getX() + 15 + offsetX, this.getY() + offsetY - 3, textWidth + 20, 16) && mouseButton == 0) {
 						currentType = t;
+						scroll.resetAll();
 					}
 				}
 				
@@ -266,7 +276,7 @@ public class ProfileCategory extends Category {
 					continue;
 				}
 				
-				if(mouseButton == 0) {
+				if(mouseButton == 0 && MouseUtils.isInside(mouseX, mouseY, this.getX(), this.getY(), this.getWidth(), this.getHeight())) {
 					
 					boolean favorite = MouseUtils.isInside(mouseX, mouseY, this.getX() + 61 + offsetX, this.getY() + 28 + offsetY, 13, 13);
 					boolean delete = MouseUtils.isInside(mouseX, mouseY, this.getX() + 62 + 13 + offsetX, this.getY() + 28 + offsetY, 13, 13);
@@ -329,6 +339,7 @@ public class ProfileCategory extends Category {
 				openProfile = false;
 			}
 		} else {
+			scroll.onKey(keyCode);
 			if(keyCode != 0xD0 && keyCode != 0xC8 && keyCode != Keyboard.KEY_ESCAPE) this.getSearchBox().setFocused(true);
 		}
 	}

@@ -3,6 +3,7 @@ package me.eldodebug.soar.management.mods.impl;
 import me.eldodebug.soar.management.event.impl.EventNVG;
 import me.eldodebug.soar.management.nanovg.font.Icons;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.management.event.EventTarget;
@@ -31,15 +32,33 @@ public class KeystrokesMod extends HUDMod {
 	    }
 	}
 	
+	private boolean isKeyBindDown(int keyCode) {
+		if(keyCode < 0) {
+			int button = keyCode + 100;
+			return button >= 0 && button < Mouse.getButtonCount() && Mouse.isButtonDown(button);
+		}
+		return keyCode > 0 && keyCode < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(keyCode);
+	}
+
+	private String getKeyDisplayName(int keyCode) {
+		if(keyCode < 0) {
+			int button = keyCode + 100;
+			String name = button >= 0 ? Mouse.getButtonName(button) : null;
+			return name != null ? name : ("M" + (button + 1));
+		}
+		String name = keyCode > 0 && keyCode < Keyboard.KEYBOARD_SIZE ? Keyboard.getKeyName(keyCode) : null;
+		return name != null ? name : "";
+	}
+
 	@EventTarget
 	public void onRender2D(EventNVG event) {
 		boolean openGui = mc.currentScreen != null;
 		
-		animations[0].setAnimation(!openGui && Keyboard.isKeyDown(mc.gameSettings.keyBindForward.getKeyCode()) ? 1.0F : 0.0F, 16);
-		animations[1].setAnimation(!openGui && Keyboard.isKeyDown(mc.gameSettings.keyBindLeft.getKeyCode()) ? 1.0F : 0.0F, 16);
-		animations[2].setAnimation(!openGui && Keyboard.isKeyDown(mc.gameSettings.keyBindBack.getKeyCode()) ? 1.0F : 0.0F, 16);
-		animations[3].setAnimation(!openGui && Keyboard.isKeyDown(mc.gameSettings.keyBindRight.getKeyCode()) ? 1.0F : 0.0F, 16);
-		animations[4].setAnimation(!openGui && Keyboard.isKeyDown(mc.gameSettings.keyBindJump.getKeyCode()) ? 1.0F : 0.0F, 16);
+		animations[0].setAnimation(!openGui && isKeyBindDown(mc.gameSettings.keyBindForward.getKeyCode()) ? 1.0F : 0.0F, 16);
+		animations[1].setAnimation(!openGui && isKeyBindDown(mc.gameSettings.keyBindLeft.getKeyCode()) ? 1.0F : 0.0F, 16);
+		animations[2].setAnimation(!openGui && isKeyBindDown(mc.gameSettings.keyBindBack.getKeyCode()) ? 1.0F : 0.0F, 16);
+		animations[3].setAnimation(!openGui && isKeyBindDown(mc.gameSettings.keyBindRight.getKeyCode()) ? 1.0F : 0.0F, 16);
+		animations[4].setAnimation(!openGui && isKeyBindDown(mc.gameSettings.keyBindJump.getKeyCode()) ? 1.0F : 0.0F, 16);
 		
 		// W
 		this.drawBackground(32, 0, 28, 28);
@@ -78,10 +97,10 @@ public class KeystrokesMod extends HUDMod {
 		this.restore();
 		
 		if(!unmarkedSetting.isToggled()) {
-			this.drawCenteredText(Keyboard.getKeyName(mc.gameSettings.keyBindForward.getKeyCode()), 32 + (28 / 2), (28 / 2) + 1, 12, getHudFont(1));
-			this.drawCenteredText(Keyboard.getKeyName(mc.gameSettings.keyBindLeft.getKeyCode()), 0 + (28 / 2), 32 + (28 / 2) + 1, 12, getHudFont(1));
-			this.drawCenteredText(Keyboard.getKeyName(mc.gameSettings.keyBindBack.getKeyCode()), 32 + (28 / 2), 32 + (28 / 2) + 1, 12, getHudFont(1));
-			this.drawCenteredText(Keyboard.getKeyName(mc.gameSettings.keyBindRight.getKeyCode()), 64 + (28 / 2), 32 + (28 / 2) + 1, 12, getHudFont(1));
+			this.drawCenteredText(getKeyDisplayName(mc.gameSettings.keyBindForward.getKeyCode()), 32 + (28 / 2), (28 / 2) + 1, 12, getHudFont(1));
+			this.drawCenteredText(getKeyDisplayName(mc.gameSettings.keyBindLeft.getKeyCode()), 0 + (28 / 2), 32 + (28 / 2) + 1, 12, getHudFont(1));
+			this.drawCenteredText(getKeyDisplayName(mc.gameSettings.keyBindBack.getKeyCode()), 32 + (28 / 2), 32 + (28 / 2) + 1, 12, getHudFont(1));
+			this.drawCenteredText(getKeyDisplayName(mc.gameSettings.keyBindRight.getKeyCode()), 64 + (28 / 2), 32 + (28 / 2) + 1, 12, getHudFont(1));
 		}
 		
 		if(spaceSetting.isToggled()) {

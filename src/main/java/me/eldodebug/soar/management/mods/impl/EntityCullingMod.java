@@ -86,10 +86,6 @@ public class EntityCullingMod extends Mod {
             renderer.renderName(entity, x, y, z);
         }
 
-        if ((entity instanceof EntityArmorStand) || (entity.isInvisible() && entity instanceof EntityPlayer)) {
-        	event.setCancelled(true);
-        }
-
         if (shouldPerformCulling) {
         	
             final float entityDistance = entity.getDistanceToEntity(mc.thePlayer);
@@ -256,6 +252,7 @@ public class EntityCullingMod extends Mod {
         tessellator.draw();
         GlStateManager.depthMask(true);
         GlStateManager.colorMask(true, true, true, true);
+        GlStateManager.enableCull();
         GlStateManager.enableAlpha();
     }
 

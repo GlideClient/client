@@ -1,55 +1,77 @@
 package me.eldodebug.soar.management.remote.blacklists;
 
+import java.util.concurrent.CopyOnWriteArrayList;
+
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+
 import me.eldodebug.soar.GlideMeta;
 import me.eldodebug.soar.utils.JsonUtils;
 import me.eldodebug.soar.utils.Multithreading;
+import me.eldodebug.soar.utils.ServerUtils;
 import me.eldodebug.soar.utils.network.HttpUtils;
-
-import java.util.concurrent.CopyOnWriteArrayList;
 
 public class BlacklistManager {
 
-	private final CopyOnWriteArrayList<Server> blacklist = new CopyOnWriteArrayList<>();
-	
+	private static final long REFRESH_TTL_MS = 5L * 60L * 1000L;
+
+	private volatile CopyOnWriteArrayList<Server> blacklist = new CopyOnWriteArrayList<>();
+	private volatile long lastFetchTime = 0L;
+
 	public BlacklistManager() {
 		check();
 	}
 
-	public void check(){
+	public void check() {
+		long now = System.currentTimeMillis();
+		if (lastFetchTime != 0L && (now - lastFetchTime) < REFRESH_TTL_MS) {
+			return;
+		}
+		lastFetchTime = now;
 		Multithreading.runAsync(this::loadBlacklists);
 	}
 
 	private void loadBlacklists() {
-		
+
 		JsonObject jsonObject = HttpUtils.readJson(GlideMeta.API + "/data/servers/blacklist.json", null);
-		
-		if(jsonObject != null) {
-			
+
+		if (jsonObject != null) {
+
 			JsonArray jsonArray = JsonUtils.getArrayProperty(jsonObject, "blacklist");
-			
-			if(jsonArray != null) {
 
-                for (JsonElement jsonElement : jsonArray) {
+			if (jsonArray != null) {
+				CopyOnWriteArrayList<Server> freshList = new CopyOnWriteArrayList<>();
+				Gson gson = new Gson();
 
-                    Gson gson = new Gson();
-                    JsonObject serverJsonObject = gson.fromJson(jsonElement, JsonObject.class);
+				for (JsonElement jsonElement : jsonArray) {
 
-                    String serverIp = JsonUtils.getStringProperty(serverJsonObject, "serverip", "null");
-                    JsonArray modsArray = JsonUtils.getArrayProperty(serverJsonObject, "mods");
-                    CopyOnWriteArrayList<String> modsList = new CopyOnWriteArrayList<>();
+					JsonObject serverJsonObject = gson.fromJson(jsonElement, JsonObject.class);
+					if (serverJsonObject == null) {
+						continue;
+					}
 
-                    if (modsArray != null) {
-                        for (JsonElement modElement : modsArray) {
-                            modsList.add(modElement.getAsString());
-                        }
-                    }
+					String serverIp = ServerUtils.normalizeHost(JsonUtils.getStringProperty(serverJsonObject, "serverip", ""));
+					if (serverIp.isEmpty() || "null".equals(serverIp)) {
+						continue;
+					}
 
-                    blacklist.add(new Server(serverIp, modsList));
-                }
+					JsonArray modsArray = JsonUtils.getArrayProperty(serverJsonObject, "mods");
+					CopyOnWriteArrayList<String> modsList = new CopyOnWriteArrayList<>();
+
+					if (modsArray != null) {
+						for (JsonElement modElement : modsArray) {
+							if (modElement != null && !modElement.isJsonNull()) {
+								modsList.add(modElement.getAsString());
+							}
+						}
+					}
+
+					freshList.add(new Server(serverIp, modsList));
+				}
+
+				this.blacklist = freshList;
 			}
 		}
 	}

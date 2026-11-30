@@ -82,7 +82,7 @@ public abstract class MixinGuiIngame implements IMixinGuiIngame {
 			Glide.getInstance().getNanoVGManager().setupAndDraw(() -> new EventNVG(partialTicks).call());
 			new EventRender2D(partialTicks).call();
 		}
-		if(!(mc.currentScreen instanceof GuiModMenu)) {
+		if(mc.currentScreen == null) {
 			new EventRenderNotification().call();
 		}
 	}

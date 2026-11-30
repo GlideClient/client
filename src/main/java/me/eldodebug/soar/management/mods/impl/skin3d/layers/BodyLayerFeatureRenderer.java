@@ -38,11 +38,12 @@ public class BodyLayerFeatureRenderer implements LayerRenderer<AbstractClientPla
             return;
         }
         
-        if(mc.theWorld == null) {
+        if(mc.theWorld == null || mc.thePlayer == null) {
             return;
         }
         
-        if(mc.thePlayer.getPositionVector().squareDistanceTo(player.getPositionVector()) > Skin3DMod.getInstance().getRenderDistanceLOD()) {
+        int lod = Skin3DMod.getInstance().getRenderDistanceLOD();
+        if(mc.thePlayer.getPositionVector().squareDistanceTo(player.getPositionVector()) > lod * lod) {
         	return;
         }
         

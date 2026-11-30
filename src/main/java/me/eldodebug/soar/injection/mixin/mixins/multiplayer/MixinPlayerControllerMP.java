@@ -46,12 +46,15 @@ public class MixinPlayerControllerMP {
     public void resetBlockRemoving() {
     	
         if (isHittingBlock) {
-            mc.getNetHandler().addToSendQueue(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.ABORT_DESTROY_BLOCK, currentBlock, EnumFacing.DOWN));
+            if (mc.getNetHandler() != null) {
+                mc.getNetHandler().addToSendQueue(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.ABORT_DESTROY_BLOCK, currentBlock, EnumFacing.DOWN));
+            }
+            isHittingBlock = false;
+            curBlockDamageMP = 0.0F;
+            if (mc.theWorld != null && mc.thePlayer != null) {
+                mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), currentBlock, -1);
+            }
         }
-        
-        isHittingBlock = false;
-        curBlockDamageMP = 0.0F;
-        mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), currentBlock, -1);
     }
 
     @Inject(method = "getIsHittingBlock", at = @At("HEAD"), cancellable = true)

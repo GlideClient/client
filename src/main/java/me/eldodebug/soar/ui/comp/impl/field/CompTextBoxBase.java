@@ -36,22 +36,37 @@ public class CompTextBoxBase extends Comp {
 		this.setFocused(flag);
 	}
 	
+	private boolean isControlDown() {
+		return Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)
+				|| Keyboard.isKeyDown(Keyboard.KEY_RCONTROL)
+				|| Keyboard.isKeyDown(Keyboard.KEY_LMETA)
+				|| Keyboard.isKeyDown(Keyboard.KEY_RMETA);
+	}
+
+	private boolean isShiftDown() {
+		return Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)
+				|| Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+	}
+
 	@Override
 	public void keyTyped(char typedChar, int keyCode) {
 		
 		if(!focused) {
 			return;
-		}else if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) && keyCode == Keyboard.KEY_C) {
+		}else if(isControlDown() && keyCode == Keyboard.KEY_C) {
 			IOUtils.copyStringToClipboard(this.getSelectedText());
             return;
-		}else if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) && keyCode == Keyboard.KEY_V) {
-			writeText(IOUtils.getStringFromClipboard());
+		}else if(isControlDown() && keyCode == Keyboard.KEY_V) {
+			String clip = IOUtils.getStringFromClipboard();
+			if(clip != null) {
+				writeText(clip);
+			}
             return;
-		}else if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) && keyCode == Keyboard.KEY_X) {
+		}else if(isControlDown() && keyCode == Keyboard.KEY_X) {
 			IOUtils.copyStringToClipboard(this.getSelectedText());
 			this.writeText("");
             return;
-		}else if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) && keyCode == Keyboard.KEY_A) {
+		}else if(isControlDown() && keyCode == Keyboard.KEY_A) {
             this.setCursorPosition(this.text.length());
             this.setSelectionPos(0);
             return;
@@ -59,54 +74,54 @@ public class CompTextBoxBase extends Comp {
 			
 			switch(keyCode) {
 				case Keyboard.KEY_BACK:
-					if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)) {
+					if(isControlDown()) {
 						this.deleteWords(-1);
 					}else {
 						this.deleteFromCursor(-1);
 					}
 					return;
 				case Keyboard.KEY_HOME:
-					if(Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) {
+					if(isShiftDown()) {
 						this.setSelectionPos(0);
 					}else {
 						this.setCursorPosition(0);
 					}
 					return;
 				case Keyboard.KEY_LEFT:
-					if(Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) {
-						if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)) {
+					if(isShiftDown()) {
+						if(isControlDown()) {
 							this.setSelectionPos(this.getNthWordFromPos(-1, this.selectionEnd));
 						}else {
 							this.setSelectionPos(this.selectionEnd - 1);
 						}
-					}else if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)) {
+					}else if(isControlDown()) {
 						this.setCursorPosition(this.getNthWordFromCursor(-1));
 					}else {
 						this.moveCursorBy(-1);
 					}
 					return;
 				case Keyboard.KEY_RIGHT:
-					if(Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) {
-						if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)) {
+					if(isShiftDown()) {
+						if(isControlDown()) {
 							this.setSelectionPos(this.getNthWordFromPos(1, this.selectionEnd));
 						}else {
 							this.setSelectionPos(this.selectionEnd + 1);
 						}
-					}else if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)) {
+					}else if(isControlDown()) {
 						this.setCursorPosition(this.getNthWordFromCursor(1));
 					}else {
 						this.moveCursorBy(1);
 					}
 					return;
 				case Keyboard.KEY_END:
-					if(Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) {
+					if(isShiftDown()) {
 						this.setSelectionPos(this.text.length());
 					}else {
 						this.setCursorPosition(this.text.length());
 					}
 					return;
 				case Keyboard.KEY_DELETE:
-					if(Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)) {
+					if(isControlDown()) {
 						this.deleteWords(1);
 					}else {
 						this.deleteFromCursor(1);
@@ -122,6 +137,9 @@ public class CompTextBoxBase extends Comp {
 	}
 	
 	private void writeText(String text) {
+		if(text == null) {
+			return;
+		}
 		
 		String s = "";
 		String s1 = ChatAllowedCharacters.filterAllowedCharacters(text);
@@ -291,6 +309,12 @@ public class CompTextBoxBase extends Comp {
 	}
 
 	public void setText(String text) {
+		if(text == null) {
+			text = "";
+		}
+		if(text.length() > maxStringLength) {
+			text = text.substring(0, maxStringLength);
+		}
 		this.text = text;
 		this.setCursorPosition(this.getText().length());
 	}

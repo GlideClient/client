@@ -235,7 +235,7 @@ public class PlayerUtils {
 					}
 					
 					if(!wool && !planks && !cobblestone && block.equals(Blocks.cobblestone)) {
-						cobblestone = false;
+						cobblestone = true;
 						bestBlock = itemBlock;
 						slot = i;
 						continue;

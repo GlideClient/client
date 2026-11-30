@@ -124,7 +124,7 @@ public class SettingCategory extends Category {
 			sceneAnimation.setDirection(Direction.FORWARDS);
 		}
 
-		if(currentScene != null && mouseButton == 3 || mouseButton == 1) {
+		if(currentScene != null && (mouseButton == 3 || mouseButton == 1)) {
 			sceneAnimation.setDirection(Direction.FORWARDS);
 		}
 	}
@@ -139,12 +139,13 @@ public class SettingCategory extends Category {
 	
 	@Override
 	public void keyTyped(char typedChar, int keyCode) {
+		boolean binding = currentScene instanceof GeneralScene && ((GeneralScene) currentScene).isBinding();
 		
-		if(currentScene != null && keyCode == Keyboard.KEY_ESCAPE) {
-			sceneAnimation.setDirection(Direction.FORWARDS);
-		}
 		if(currentScene != null && sceneAnimation.isDone(Direction.BACKWARDS)) {
 			currentScene.keyTyped(typedChar, keyCode);
+		}
+		if(!binding && currentScene != null && keyCode == Keyboard.KEY_ESCAPE) {
+			sceneAnimation.setDirection(Direction.FORWARDS);
 		}
 	}
 	

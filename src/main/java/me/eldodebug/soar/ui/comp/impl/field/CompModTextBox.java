@@ -101,10 +101,6 @@ public class CompModTextBox extends CompTextBoxBase {
 			}
 		}
 		
-		if(!focused) {
-			setting.setText(this.getText());
-		}
-		
 		nvg.restore();
 	}
 	
@@ -116,5 +112,8 @@ public class CompModTextBox extends CompTextBoxBase {
 	@Override
 	public void keyTyped(char typedChar, int keyCode) {
 		super.keyTyped(typedChar, keyCode);
+		if(this.isFocused()) {
+			setting.setText(this.getText());
+		}
 	}
 }

@@ -24,7 +24,7 @@ public class MainMenuClassic extends GlideScreen {
     public MainMenuClassic(MenuManager manager) {
         super(manager, "");
 
-        addMenuAction(new ViewMenuButton(Icons.POWER_24, Color.RED, () -> System.exit(0)));
+        addMenuAction(new ViewMenuButton(Icons.POWER_24, Color.RED, () -> mc.shutdown()));
         addMenuAction(new ViewMenuButton(Icons.IMAGE_EDIT_20, Color.YELLOW, () -> setCurrentView(getViewByClass(BackgroundSelector.class))));
 
         // Main screen buttons

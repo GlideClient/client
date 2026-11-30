@@ -26,9 +26,8 @@ public class MixinMouseHelper {
     	
     	if(mod.isToggled() && Mouse.isGrabbed() && mod.isAvailable()) {
         	ci.cancel();
-        	deltaX = (int) mod.getDx();
-        	deltaY = (int) -mod.getDy();
-        	mod.getThread().reset();
+        	deltaX = mod.consumeDx();
+        	deltaY = -mod.consumeDy();
     	}
     }
 }

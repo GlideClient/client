@@ -47,7 +47,7 @@ public abstract class MixinRenderPlayer  extends RendererLivingEntity<AbstractCl
     @Inject(method = "setModelVisibilities", at = @At("HEAD"))
     private void setModelProperties(AbstractClientPlayer abstractClientPlayer, CallbackInfo info) {
     	
-    	if(Skin3DMod.getInstance().isToggled()) {
+    	if(Skin3DMod.getInstance().isToggled() && Minecraft.getMinecraft().thePlayer != null) {
     		
             ModelPlayer playerModel = (ModelPlayer) getMainModel();
             
@@ -84,14 +84,14 @@ public abstract class MixinRenderPlayer  extends RendererLivingEntity<AbstractCl
 	
     @Inject(method = "renderRightArm", at = @At("RETURN"))
     public void renderRightArm(AbstractClientPlayer player, CallbackInfo info) {
-    	if(Skin3DMod.getInstance().isToggled()) {
+    	if(Skin3DMod.getInstance().isToggled() && Minecraft.getMinecraft().thePlayer != null) {
     		renderFirstPersonArm(player, 3, (IMixinEntityPlayer)player);
     	}
     }
 
     @Inject(method = "renderLeftArm", at = @At("RETURN"))
     public void renderLeftArm(AbstractClientPlayer player, CallbackInfo info) {
-    	if(Skin3DMod.getInstance().isToggled()) {
+    	if(Skin3DMod.getInstance().isToggled() && Minecraft.getMinecraft().thePlayer != null) {
     		renderFirstPersonArm(player, 2, (IMixinEntityPlayer)player);
     	}
     }

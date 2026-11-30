@@ -24,23 +24,31 @@ import net.minecraft.util.ResourceLocation;
 
 public class MotionBlurMod extends Mod {
 
-    private long lastCheck = 0L;
-    
-	private ResourceLocation motion_blur = new ResourceLocation("minecraft:shaders/post/motion_blur.json");
+	private long lastCheck = 0L;
+
+	private static final ResourceLocation MOTION_BLUR = new ResourceLocation("minecraft:shaders/post/motion_blur.json");
 	private ShaderGroup group;
 	private float groupBlur;
 	private boolean loaded;
 	private int prevWidth, prevHeight;
-	
+
 	private ComboSetting typeSetting = new ComboSetting(TranslateText.TYPE, this, TranslateText.SHADER, new ArrayList<Option>(Arrays.asList(
 			new Option(TranslateText.ACCUM), new Option(TranslateText.SHADER))));
 
 	private NumberSetting amountSetting = new NumberSetting(TranslateText.AMOUNT, this, 0.5, 0.1, 0.9, false);
-	
+
 	public MotionBlurMod() {
 		super(Icons.IMAGE_MULTIPLE_24, TranslateText.MOTION_BLUR, TranslateText.MOTION_BLUR_DESCRIPTION, ModCategory.RENDER, "", false);
 	}
-	
+
+	private void deleteGroup() {
+		if(group != null) {
+			group.deleteShaderGroup();
+			group = null;
+		}
+		loaded = false;
+	}
+
 	@Override
 	public void setup() {
 		loaded = false;
@@ -48,26 +56,32 @@ public class MotionBlurMod extends Mod {
 
 	@EventTarget
 	public void onShader(EventShader event) {
-		
+
 		ScaledResolution sr = new ScaledResolution(mc);
-		
+
 		if(typeSetting.getOption().getTranslate().equals(TranslateText.SHADER)) {
-			
+
 			if(group == null || prevWidth != sr.getScaledWidth() || prevHeight != sr.getScaledHeight()) {
-				
+
 				prevWidth = sr.getScaledWidth();
 				prevHeight = sr.getScaledHeight();
-				
-				groupBlur = amountSetting.getValueFloat();
-				
+
+				deleteGroup();
+
 				try {
-					group = new ShaderGroup(mc.getTextureManager(), mc.getResourceManager(), mc.getFramebuffer(), motion_blur);
+					group = new ShaderGroup(mc.getTextureManager(), mc.getResourceManager(), mc.getFramebuffer(), MOTION_BLUR);
 					group.createBindFramebuffers(mc.displayWidth, mc.displayHeight);
 				} catch(Exception e) {
 					e.printStackTrace();
+					deleteGroup();
+					return;
 				}
 			}
-			
+
+			if(group == null) {
+				return;
+			}
+
 			if(groupBlur != amountSetting.getValueFloat() || !loaded) {
 				loaded = true;
 				((IMixinShaderGroup) group).getListShaders().forEach((shader) -> {
@@ -78,46 +92,51 @@ public class MotionBlurMod extends Mod {
 				});
 				groupBlur = amountSetting.getValueFloat();
 			}
-			
+
 			event.getGroups().add(group);
 		}
 	}
-	
+
 	@EventTarget
 	public void onUpdateDisplay(EventUpdateDisplay event) {
-		
+
 		if(typeSetting.getOption().getTranslate().equals(TranslateText.ACCUM)) {
-			
+
 			if(group != null) {
-				group = null;
-				loaded = false;
+				deleteGroup();
 			}
-			
+
 			if(mc.thePlayer != null) {
-				
-		        GL11.glAccum(259, amountSetting.getValueFloat());
-		        GL11.glAccum(256, 1.0f - amountSetting.getValueFloat());
-		        GL11.glAccum(258, 1.0f);
-		        
-		        if (lastCheck + 1000L < System.currentTimeMillis()) {
-		        	lastCheck = System.currentTimeMillis();
-		        	
-		            int error = GL11.glGetError();
-		            
-		            if (error == 1282) {
-		            	this.setToggled(false);
+
+				GL11.glAccum(259, amountSetting.getValueFloat());
+				GL11.glAccum(256, 1.0f - amountSetting.getValueFloat());
+				GL11.glAccum(258, 1.0f);
+
+				if (lastCheck + 1000L < System.currentTimeMillis()) {
+					lastCheck = System.currentTimeMillis();
+
+					int error = GL11.glGetError();
+
+					if (error == 1282) {
+						this.setToggled(false);
 						try{
 							Sound.play("soar/audio/error.wav", false);
 						} catch (Exception ignored) {}
-		            }
-		        }
+					}
+				}
 			}
 		}
 	}
-	
+
 	@Override
 	public void onEnable() {
-		group = null;
 		super.onEnable();
+		mc.addScheduledTask(this::deleteGroup);
+	}
+
+	@Override
+	public void onDisable() {
+		super.onDisable();
+		mc.addScheduledTask(this::deleteGroup);
 	}
 }

@@ -15,6 +15,7 @@ import net.minecraft.item.ItemStack;
 public class BowZoomMod extends Mod {
 
 	private NumberSetting factorSetting = new NumberSetting(TranslateText.FACTOR, this, 5, 1, 15, true);
+	private float lastFov = Float.NaN;
 	
 	public BowZoomMod() {
 		super(Icons.ARROW_UP_RIGHT_24, TranslateText.BOW_ZOOM, TranslateText.BOW_ZOOM_DESCRIPTION, ModCategory.PLAYER, "", false);
@@ -33,9 +34,14 @@ public class BowZoomMod extends Mod {
 		if(item != null && item.getItem() == Items.bow) {
 			int duration = (int) Math.min(useDuration, 20.0F);
 			float modifier = PlayerUtils.MODIFIER_BY_TICK.get(duration);
-			base-= modifier * bowFov;
+			base -= modifier * bowFov;
 			event.setFov(base);
 		}
-        mc.renderGlobal.setDisplayListEntitiesDirty();
+
+		float currentFov = event.getFov();
+		if(Float.isNaN(lastFov) || Math.abs(currentFov - lastFov) > 0.001F) {
+			lastFov = currentFov;
+			mc.renderGlobal.setDisplayListEntitiesDirty();
+		}
 	}
 }

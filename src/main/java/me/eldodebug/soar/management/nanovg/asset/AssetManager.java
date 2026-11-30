@@ -43,8 +43,12 @@ public class AssetManager {
 	}
 
 	public boolean loadImage(long nvg, ResourceLocation location) {
+		if(location == null) {
+			return false;
+		}
 
-		if(!imageCache.containsKey(location.getResourcePath())) {
+		String key = location.getResourcePath();
+		if(!imageCache.containsKey(key)) {
 
 			int[] width = {0};
 			int[] height = {0};
@@ -62,7 +66,11 @@ public class AssetManager {
 				return false;
 			}
 
-			imageCache.put(location.getResourcePath(), new NVGAsset(NanoVG.nvgCreateImageRGBA(nvg, width[0], height[0], NanoVG.NVG_IMAGE_REPEATX | NanoVG.NVG_IMAGE_REPEATY | NanoVG.NVG_IMAGE_GENERATE_MIPMAPS, buffer), width[0], height[0]));
+			try {
+				imageCache.put(key, new NVGAsset(NanoVG.nvgCreateImageRGBA(nvg, width[0], height[0], NanoVG.NVG_IMAGE_REPEATX | NanoVG.NVG_IMAGE_REPEATY | NanoVG.NVG_IMAGE_GENERATE_MIPMAPS, buffer), width[0], height[0]));
+			} finally {
+				STBImage.stbi_image_free(buffer);
+			}
 
 			return true;
 		}
@@ -71,8 +79,12 @@ public class AssetManager {
 	}
 
 	public boolean loadImage(long nvg, File file) {
+		if(file == null) {
+			return false;
+		}
 
-		if(!imageCache.containsKey(file.getName())) {
+		String key = file.getAbsolutePath();
+		if(!imageCache.containsKey(key)) {
 
 			int[] width = {0};
 			int[] height = {0};
@@ -90,7 +102,11 @@ public class AssetManager {
 				return false;
 			}
 
-			imageCache.put(file.getName(), new NVGAsset(NanoVG.nvgCreateImageRGBA(nvg, width[0], height[0], NanoVG.NVG_IMAGE_REPEATX | NanoVG.NVG_IMAGE_REPEATY | NanoVG.NVG_IMAGE_GENERATE_MIPMAPS, buffer), width[0], height[0]));
+			try {
+				imageCache.put(key, new NVGAsset(NanoVG.nvgCreateImageRGBA(nvg, width[0], height[0], NanoVG.NVG_IMAGE_REPEATX | NanoVG.NVG_IMAGE_REPEATY | NanoVG.NVG_IMAGE_GENERATE_MIPMAPS, buffer), width[0], height[0]));
+			} finally {
+				STBImage.stbi_image_free(buffer);
+			}
 
 			return true;
 		}
@@ -99,10 +115,17 @@ public class AssetManager {
 	}
 
 	public boolean loadSvg(long nvg, ResourceLocation location, float width, float height) {
+		if(location == null || width <= 0 || height <= 0) {
+			return false;
+		}
 
 		String name = location.getResourcePath() + "-" + width + "-" + height;
 
 		if(!svgCache.containsKey(name)) {
+
+			NSVGImage svg = null;
+			long rasterizer = 0L;
+			ByteBuffer image = null;
 
 			try {
 
@@ -122,26 +145,34 @@ public class AssetManager {
 				}
 
 				CharSequence s = resultStringBuilder.toString();
-				NSVGImage svg = NanoSVG.nsvgParse(s, "px", 96f);
+				svg = NanoSVG.nsvgParse(s, "px", 96f);
 
 				if (svg == null) {
 					return false;
 				}
 
-				long rasterizer = NanoSVG.nsvgCreateRasterizer();
-
 				int w = (int) svg.width();
 				int h = (int) svg.height();
+
+				if (w <= 0 || h <= 0) {
+					return false;
+				}
 
 				float scale = Math.max(width / w, height / h);
 				w = (int) (w * scale);
 				h = (int) (h * scale);
 
-				ByteBuffer image = MemoryUtil.memAlloc(w * h * 4);
-				NanoSVG.nsvgRasterize(rasterizer, svg, 0, 0, scale, image, w, h, w * 4);
+				if (w <= 0 || h <= 0) {
+					return false;
+				}
 
-				NanoSVG.nsvgDeleteRasterizer(rasterizer);
-				NanoSVG.nsvgDelete(svg);
+				rasterizer = NanoSVG.nsvgCreateRasterizer();
+				if (rasterizer == 0L) {
+					return false;
+				}
+
+				image = MemoryUtil.memAlloc(w * h * 4);
+				NanoSVG.nsvgRasterize(rasterizer, svg, 0, 0, scale, image, w, h, w * 4);
 
 				svgCache.put(name, new NVGAsset(NanoVG.nvgCreateImageRGBA(nvg, w, h, NanoVG.NVG_IMAGE_REPEATX | NanoVG.NVG_IMAGE_REPEATY | NanoVG.NVG_IMAGE_GENERATE_MIPMAPS, image), w, h));
 
@@ -152,6 +183,16 @@ public class AssetManager {
 				GlideLogger.error("Failed to load svg", e);
 
 				return false;
+			} finally {
+				if (image != null) {
+					MemoryUtil.memFree(image);
+				}
+				if (rasterizer != 0L) {
+					NanoSVG.nsvgDeleteRasterizer(rasterizer);
+				}
+				if (svg != null) {
+					NanoSVG.nsvgDelete(svg);
+				}
 			}
 		}
 
@@ -159,39 +200,63 @@ public class AssetManager {
 	}
 
 	public int getImage(ResourceLocation location) {
-		return imageCache.get(location.getResourcePath()).getImage();
+		if(location == null) {
+			return -1;
+		}
+		NVGAsset asset = imageCache.get(location.getResourcePath());
+		return asset != null ? asset.getImage() : -1;
 	}
 
 	public int getImage(File file) {
-		return imageCache.get(file.getName()).getImage();
+		if(file == null) {
+			return -1;
+		}
+		NVGAsset asset = imageCache.get(file.getAbsolutePath());
+		return asset != null ? asset.getImage() : -1;
 	}
 
 	public int getImage(int texture) {
-		return glTextureCache.get(texture);
+		Integer image = glTextureCache.get(texture);
+		return image != null ? image : -1;
 	}
 
 	public void removeImage(long nvg, ResourceLocation location) {
-		NanoVG.nvgDeleteImage(nvg, imageCache.get(location.getResourcePath()).getImage());
-		imageCache.remove(location.getResourcePath());
+		if(location == null) {
+			return;
+		}
+		NVGAsset asset = imageCache.remove(location.getResourcePath());
+		if(asset != null) {
+			NanoVG.nvgDeleteImage(nvg, asset.getImage());
+		}
 	}
 
 	public void removeImage(long nvg, File file) {
-		NanoVG.nvgDeleteImage(nvg, imageCache.get(file.getName()).getImage());
-		imageCache.remove(file.getName());
+		if(file == null) {
+			return;
+		}
+		NVGAsset asset = imageCache.remove(file.getAbsolutePath());
+		if(asset != null) {
+			NanoVG.nvgDeleteImage(nvg, asset.getImage());
+		}
 	}
 
 	public int getSvg(ResourceLocation location, float width, float height) {
-
+		if(location == null) {
+			return -1;
+		}
 		String name = location.getResourcePath() + "-" + width + "-" + height;
-
-		return svgCache.get(name).getImage();
+		NVGAsset asset = svgCache.get(name);
+		return asset != null ? asset.getImage() : -1;
 	}
 
 	public void removeSvg(long nvg, String path, float width, float height) {
-
+		if(path == null) {
+			return;
+		}
 		String name = path + "-" + width + "-" + height;
-
-		NanoVG.nvgDeleteImage(nvg, svgCache.get(name).getImage());
-		svgCache.remove(name);
+		NVGAsset asset = svgCache.remove(name);
+		if(asset != null) {
+			NanoVG.nvgDeleteImage(nvg, asset.getImage());
+		}
 	}
 }

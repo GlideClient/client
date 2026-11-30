@@ -67,8 +67,13 @@ public class GeneralScene extends SettingScene {
 		mcFontSetting.mouseClicked(mouseX, mouseY, mouseButton);
 	}
 
+	public boolean isBinding() {
+		return modMenuKeybind != null && modMenuKeybind.isBinding();
+	}
+
+	@Override
 	public void keyTyped(char typedChar, int keyCode) {
-		if (modMenuKeybind.isBinding()) {
+		if (modMenuKeybind != null && modMenuKeybind.isBinding()) {
 			modMenuKeybind.keyTyped(typedChar, keyCode);
 		}
 	}

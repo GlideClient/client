@@ -5,7 +5,8 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.StringJoiner;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -37,18 +38,19 @@ public class Translator {
             URL url = new URL("https://edge.microsoft.com/translate/auth");
             HttpURLConnection con = (HttpURLConnection) url.openConnection();
             con.setRequestMethod("GET");
+            con.setConnectTimeout(5000);
+            con.setReadTimeout(5000);
 
-            BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()));
-            String inputLine;
-            StringBuffer content = new StringBuffer();
-            
-            while ((inputLine = in.readLine()) != null) {
-                content.append(inputLine);
+            StringBuilder content = new StringBuilder();
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream(), "utf-8"))) {
+                String inputLine;
+                while ((inputLine = in.readLine()) != null) {
+                    content.append(inputLine);
+                }
             }
             
-            in.close();
-            
             authCache = content.toString();
+            timer.reset();
             
             return authCache;
     	}
@@ -58,29 +60,36 @@ public class Translator {
 
     public static String translate(String text, String from, String to) throws Exception {
     	
-        URL url = new URL("https://api.cognitive.microsofttranslator.com/translate?from=" + from + "&to=" + to + "&api-version=3.0&includeSentenceLength=true");
+        String encodedFrom = URLEncoder.encode(from != null ? from : "", StandardCharsets.UTF_8.name());
+        String encodedTo = URLEncoder.encode(to != null ? to : "", StandardCharsets.UTF_8.name());
+        URL url = new URL("https://api.cognitive.microsofttranslator.com/translate?from=" + encodedFrom + "&to=" + encodedTo + "&api-version=3.0&includeSentenceLength=true");
         HttpURLConnection con = (HttpURLConnection) url.openConnection();
         con.setRequestMethod("POST");
+        con.setConnectTimeout(5000);
+        con.setReadTimeout(5000);
         con.setRequestProperty("Content-Type", "application/json");
         con.setRequestProperty("authorization", "Bearer " + auth());
 
-        StringJoiner sj = new StringJoiner(",", "[", "]");
-        sj.add("{\"Text\":\"" + text + "\"}");
-        
-        String jsonInputString = sj.toString();
+        JsonArray bodyArray = new JsonArray();
+        JsonObject textObj = new JsonObject();
+        textObj.addProperty("Text", text != null ? text : "");
+        bodyArray.add(textObj);
+
+        String jsonInputString = bodyArray.toString();
 
         con.setDoOutput(true);
-        OutputStream os = con.getOutputStream();
-        byte[] input = jsonInputString.getBytes("utf-8");
-        os.write(input, 0, input.length);
-
-        BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), "utf-8"));
-        String responseLine;
-        StringBuffer responseContent = new StringBuffer();
-        while ((responseLine = br.readLine()) != null) {
-            responseContent.append(responseLine.trim());
+        try (OutputStream os = con.getOutputStream()) {
+            byte[] input = jsonInputString.getBytes("utf-8");
+            os.write(input, 0, input.length);
         }
-        br.close();
+
+        StringBuilder responseContent = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), "utf-8"))) {
+            String responseLine;
+            while ((responseLine = br.readLine()) != null) {
+                responseContent.append(responseLine.trim());
+            }
+        }
 
         JsonParser parser = new JsonParser();
         JsonArray jsonArray = parser.parse(responseContent.toString()).getAsJsonArray();

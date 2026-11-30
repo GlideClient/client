@@ -246,7 +246,7 @@ public class HUDMod extends Mod {
 			nvg.restore();
 		}
 
-		nvg.drawText(text, x + (addX * scale), y + (addY * scale), new Color(color.getRed(), color.getGreen(), color.getBlue(), 180), lastSize, font);
+		nvg.drawText(text, x + (addX * scale), y + (addY * scale), color, lastSize, font);
 	}
 
 	public void scale(float addX, float addY, float width, float height, float nvgScale) {

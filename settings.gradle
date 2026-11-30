@@ -22,11 +22,11 @@ pluginManagement {
     resolutionStrategy {
         eachPlugin {
             if (requested.id.id == 'net.minecraftforge.gradle.tweaker-client') {
-                useModule('com.github.glideclient:ForgeGradle:2.1-SNAPSHOT')
+                useModule('com.github.glideclient:ForgeGradle:837fab489b2ad19c2cef70d631862bcb3c55e76b')
             }
 
             if (requested.id.id == 'org.spongepowered.mixin') {
-                useModule('com.github.glideclient:MixinGradle:0.6-SNAPSHOT')
+                useModule('com.github.glideclient:MixinGradle:5a028dbe44ee610c37bd6e3a38e6f505777151dc')
             }
         }
     }

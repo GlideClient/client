@@ -7,11 +7,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
+import java.nio.ByteBuffer;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import javax.swing.JFileChooser;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 import net.minecraft.util.Util;
 import org.apache.http.HttpEntity;
@@ -21,9 +21,11 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
 
 import me.eldodebug.soar.logger.GlideLogger;
-import me.eldodebug.soar.utils.file.filter.PngFileFilter;
 import me.eldodebug.soar.utils.file.filter.SoundFileFilter;
 import org.lwjgl.Sys;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
+import org.lwjgl3.PointerBuffer;
 
 public class FileUtils {
 
@@ -70,28 +72,44 @@ public class FileUtils {
     }
     
     public static void unzip(final File file, final File dest) {
-        try {
-            ZipInputStream zis = new ZipInputStream(new FileInputStream(file));
+        final int maxEntries = 2048;
+        final long maxTotalBytes = 256L * 1024L * 1024L;
+        int entryCount = 0;
+        long totalBytes = 0L;
+
+        try (ZipInputStream zis = new ZipInputStream(new FileInputStream(file))) {
+            final java.nio.file.Path destPath = dest.getCanonicalFile().toPath();
             ZipEntry ze;
+            final byte[] buffer = new byte[4096];
             while ((ze = zis.getNextEntry()) != null) {
-                final File f = new File(dest, ze.getName());
+                if (++entryCount > maxEntries) {
+                    throw new IOException("Zip archive exceeds maximum entry limit");
+                }
+                final File f = new File(dest, ze.getName()).getCanonicalFile();
+                if (!f.toPath().startsWith(destPath)) {
+                    throw new IOException("Blocked zip slip entry: " + ze.getName());
+                }
                 if (ze.isDirectory()) {
                     f.mkdirs();
-                }
-                else {
-                    final FileOutputStream fos = new FileOutputStream(f);
-                    final byte[] buffer = new byte[1024];
-                    int len;
-                    while ((len = zis.read(buffer)) > 0) {
-                        fos.write(buffer, 0, len);
+                } else {
+                    File parent = f.getParentFile();
+                    if (parent != null && !parent.exists()) {
+                        parent.mkdirs();
                     }
-                    fos.close();
+                    try (FileOutputStream fos = new FileOutputStream(f)) {
+                        int len;
+                        while ((len = zis.read(buffer)) > 0) {
+                            totalBytes += len;
+                            if (totalBytes > maxTotalBytes) {
+                                throw new IOException("Zip archive exceeds maximum uncompressed size");
+                            }
+                            fos.write(buffer, 0, len);
+                        }
+                    }
                 }
             }
-            zis.close();
-        }
-        catch (Exception e) {
-        	e.printStackTrace();
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
     
@@ -112,21 +130,31 @@ public class FileUtils {
 //	}
 
     public static File selectImageFile() {
-        JFileChooser fileChooser = new JFileChooser();
+        String path = null;
 
-        FileNameExtensionFilter filter = new FileNameExtensionFilter(
-                "Image Files (*.png, *.jpg, *.jpeg)", "png", "jpg", "jpeg");
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            PointerBuffer filters = stack.mallocPointer(3);
+            filters.put(stack.UTF8("*.png"));
+            filters.put(stack.UTF8("*.jpg"));
+            filters.put(stack.UTF8("*.jpeg"));
+            filters.flip();
 
-        fileChooser.setFileFilter(filter);
-        fileChooser.setAcceptAllFileFilterUsed(false);
+            ByteBuffer title = stack.UTF8("Select Image");
+            ByteBuffer defaultPath = stack.UTF8("");
+            ByteBuffer description = stack.UTF8("Image Files (*.png, *.jpg, *.jpeg)");
 
-        int result = fileChooser.showOpenDialog(null);
-
-        if(result == JFileChooser.APPROVE_OPTION) {
-            return fileChooser.getSelectedFile();
+            path = TinyFileDialogs.tinyfd_openFileDialog(
+                    title,
+                    defaultPath,
+                    filters,
+                    description,
+                    false
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
-        return null;
+        return path != null ? new File(path) : null;
     }
 	
 	public static File selectSoundFile() {
@@ -172,29 +200,7 @@ public class FileUtils {
 	}
 	
     public static void downloadFile(String url, File output) {
-    	try {
-            CloseableHttpClient httpClient = HttpClients.createDefault();
-            HttpGet httpGet = new HttpGet(url);
-
-            try (CloseableHttpResponse response = httpClient.execute(httpGet)) {
-                HttpEntity entity = response.getEntity();
-
-                if (entity != null) {
-                    try (InputStream inputStream = entity.getContent();
-                         OutputStream outputStream = new FileOutputStream(output)) {
-
-                        byte[] buffer = new byte[1024];
-                        int bytesRead;
-                        while ((bytesRead = inputStream.read(buffer)) != -1) {
-                            outputStream.write(buffer, 0, bytesRead);
-                        }
-                    }
-                }
-            }
-            httpClient.close();
-    	}catch(Exception e) {
-    		GlideLogger.error("Failed to download file: " + url, e);
-    	}
+        me.eldodebug.soar.utils.network.HttpUtils.downloadFile(url, output);
     }
     
 	public static String getBaseName(String fileName) {
@@ -272,27 +278,28 @@ public class FileUtils {
      * This code accepts a path and tries to open it in the file browser
      */
     public static void openFolderAtPath(File folder) {
-            String absolutePath = folder.getAbsolutePath();
-
-            if (Util.getOSType() == Util.EnumOS.OSX) {
-                try {
-                    Runtime.getRuntime().exec(new String[] {"/usr/bin/open", absolutePath}); return;
-                } catch (IOException ignored) {}
-            }
-            else if (Util.getOSType() == Util.EnumOS.WINDOWS) {
-                try {
-                    Runtime.getRuntime().exec(String.format("cmd.exe /C start \"Open file\" \"%s\"", absolutePath)); return;
-                } catch (IOException ignored) {}
-            }
-
-            try {
-                Class<?> oclass = Class.forName("java.awt.Desktop");
-                Object object = oclass.getMethod("getDesktop", new Class[0]).invoke(null);
-                oclass.getMethod("browse", new Class[] {URI.class}).invoke(object, folder.toURI());
-            } catch (Throwable throwable) {
-                 Sys.openURL("file://" + absolutePath);
-            }
-
+        if (folder == null || !folder.exists() || !folder.isDirectory()) {
+            return;
         }
+
+        try {
+            File canonical = folder.getCanonicalFile();
+            if (Util.getOSType() == Util.EnumOS.OSX) {
+                new ProcessBuilder("/usr/bin/open", canonical.getPath()).start();
+                return;
+            } else if (Util.getOSType() == Util.EnumOS.WINDOWS) {
+                new ProcessBuilder("explorer.exe", canonical.getPath()).start();
+                return;
+            }
+
+            if (java.awt.Desktop.isDesktopSupported()) {
+                java.awt.Desktop.getDesktop().open(canonical);
+                return;
+            }
+            Sys.openURL(canonical.toURI().toString());
+        } catch (Throwable throwable) {
+            GlideLogger.error("Failed to open folder", throwable);
+        }
+    }
 
 }

@@ -51,8 +51,8 @@ public class IOUtils {
 	
     public static ByteBuffer resourceToByteBuffer(ResourceLocation location) {
     	
-		try {
-			byte[] bytes = org.apache.commons.io.IOUtils.toByteArray(mc.getResourceManager().getResource(location).getInputStream());
+		try (java.io.InputStream in = mc.getResourceManager().getResource(location).getInputStream()) {
+			byte[] bytes = org.apache.commons.io.IOUtils.toByteArray(in);
 			
 	        ByteBuffer data = ByteBuffer.allocateDirect(bytes.length).order(ByteOrder.nativeOrder()).put(bytes);
 	        ((Buffer) data).flip();
@@ -67,8 +67,8 @@ public class IOUtils {
     
     public static ByteBuffer resourceToByteBuffer(File file) {
     	
-		try {
-			byte[] bytes = org.apache.commons.io.IOUtils.toByteArray(new FileInputStream(file));
+		try (FileInputStream in = new FileInputStream(file)) {
+			byte[] bytes = org.apache.commons.io.IOUtils.toByteArray(in);
 			
 	        ByteBuffer data = ByteBuffer.allocateDirect(bytes.length).order(ByteOrder.nativeOrder()).put(bytes);
 	        ((Buffer) data).flip();

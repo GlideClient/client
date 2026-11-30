@@ -3,6 +3,8 @@ package me.eldodebug.soar.management.mods.impl;
 import java.util.ArrayList;
 import java.util.Arrays;
 
+import me.eldodebug.soar.management.event.EventTarget;
+import me.eldodebug.soar.management.event.impl.EventNVG;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.SimpleHUDMod;
 import me.eldodebug.soar.management.mods.settings.impl.BooleanSetting;
@@ -22,6 +24,11 @@ public class NameDisplayMod extends SimpleHUDMod {
 		super(Icons.TAG_24, TranslateText.NAME_DISPLAY, TranslateText.NAME_DISPLAY_DESCRIPTION, "", false);
 	}
 
+	@EventTarget
+	public void onRender2D(EventNVG event) {
+		this.draw();
+	}
+
 	@Override
 	public String getText() {
 		
@@ -36,7 +43,8 @@ public class NameDisplayMod extends SimpleHUDMod {
 			prefix = "Ign";
 		}
 		
-		return prefix + ": " + mc.thePlayer.getGameProfile().getName();
+		String name = mc.thePlayer != null ? mc.thePlayer.getGameProfile().getName() : "Player";
+		return prefix + ": " + name;
 	}
 	
 	@Override

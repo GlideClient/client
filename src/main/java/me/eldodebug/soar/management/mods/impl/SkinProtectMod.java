@@ -16,15 +16,20 @@ public class SkinProtectMod extends Mod {
 		super(Icons.PERSON_LOCK_24, TranslateText.SKIN_PROTECT, TranslateText.SKIN_PROTECT_DESCRIPTION, ModCategory.PLAYER, "nickhider", false);
 	}
 	
+	private static final ResourceLocation STEVE_SKIN = new ResourceLocation("textures/entity/steve.png");
+
 	@EventTarget
 	public void onLocationSkin(EventLocationSkin event) {
+		if(mc.thePlayer == null || event.getPlayerInfo() == null || event.getPlayerInfo().getGameProfile() == null) {
+			return;
+		}
 		
 		String uuid = UUIDTypeAdapter.fromUUID(event.getPlayerInfo().getGameProfile().getId());
 		String pUuid = UUIDTypeAdapter.fromUUID(mc.thePlayer.getGameProfile().getId());
 		
 		if(uuid.equals(pUuid)) {
 			event.setCancelled(true);
-			event.setSkin(new ResourceLocation("textures/entity/steve.png"));
+			event.setSkin(STEVE_SKIN);
 		}
 	}
 }

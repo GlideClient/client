@@ -1,6 +1,7 @@
 package me.eldodebug.soar.gui.modmenu;
 
 import java.awt.Color;
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Objects;
@@ -34,6 +35,9 @@ import me.eldodebug.soar.utils.buffer.ScreenAnimation;
 import me.eldodebug.soar.utils.mouse.MouseUtils;
 import me.eldodebug.soar.utils.mouse.Scroll;
 import me.eldodebug.soar.utils.render.BlurUtils;
+import me.eldodebug.soar.management.screenshot.Screenshot;
+import me.eldodebug.soar.management.screenshot.ScreenshotManager;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 
@@ -244,7 +248,7 @@ public class GuiModMenu extends GuiScreen {
 		if(Objects.equals(currentCategory.getNameKey(), TranslateText.COSMETICS.getKey())){
 			float folderButtonX = x + width - 198;
 			float folderButtonY = y + 6.5F;
-			if (MouseUtils.isInside(mouseX, mouseY, folderButtonX, folderButtonY, 18, 18)){
+			if (mouseButton == 0 && MouseUtils.isInside(mouseX, mouseY, folderButtonX, folderButtonY, 18, 18)){
 				FileUtils.openFolderAtPath(Glide.getInstance().getFileManager().getCustomCapeDir());
 			}
 		}
@@ -342,5 +346,22 @@ public class GuiModMenu extends GuiScreen {
 
 	public void setCanClose(boolean canClose) {
 		this.canClose = canClose;
+	}
+
+	public void openScreenshot(File file) {
+		ScreenshotManager screenshotManager = Glide.getInstance().getScreenshotManager();
+		screenshotManager.loadScreenshots();
+
+		Category category = getCategoryByClass(ScreenshotCategory.class);
+		if (category instanceof ScreenshotCategory) {
+			ScreenshotCategory screenshotCategory = (ScreenshotCategory) category;
+			Screenshot screenshot = screenshotManager.getScreenshotByFile(file);
+			if (screenshot != null) {
+				screenshotCategory.setCurrentScreenshot(screenshot);
+			}
+			currentCategory = screenshotCategory;
+		}
+
+		Minecraft.getMinecraft().displayGuiScreen(this);
 	}
 }

@@ -63,9 +63,6 @@ configurations {
     implementation.extendsFrom(embed)
     annotationProcessor.extendsFrom(embed)
 
-    runtimeOnly { // runClient fails without this
-        canBeResolved = true
-    }
 }
 
 dependencies {
@@ -117,6 +114,9 @@ shadowJar {
     relocate 'oshi', 'com.glideclient.libs.oshi'
 
     archiveClassifier.set('')
+
+    exclude 'META-INF/versions/**'
+    exclude '**/module-info.class'
 
     manifest {
         attributes(

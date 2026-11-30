@@ -55,12 +55,16 @@ public class BackgroundManager {
 
 		ArrayList<String> removeImages = load();
 		
-		for(File f : bgCacheDir.listFiles()) {
-			if(FileUtils.getExtension(f).equals("png")) {
-				if(!removeImages.isEmpty() && removeImages.contains(f.getName())) {
-					f.delete();
-				}else {
-					addCustomBackground(f);
+		File[] cachedFiles = bgCacheDir.listFiles();
+		if(cachedFiles != null) {
+			for(File f : cachedFiles) {
+				String ext = FileUtils.getExtension(f).toLowerCase();
+				if(ext.equals("png") || ext.equals("jpg") || ext.equals("jpeg")) {
+					if(!removeImages.isEmpty() && removeImages.contains(f.getName())) {
+						f.delete();
+					}else {
+						addCustomBackground(f);
+					}
 				}
 			}
 		}

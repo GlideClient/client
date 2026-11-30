@@ -1,8 +1,8 @@
 package me.eldodebug.soar.injection.mixin.mixins.entity;
 
 import java.lang.reflect.Constructor;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -17,7 +17,7 @@ import net.minecraft.world.World;
 public class MixinEntityList {
 
     @Unique
-    private static final Map<Class<?>, Constructor<?>> CLASS_TO_CONSTRUCTOR = new HashMap<Class<?>, Constructor<?>>();
+    private static final Map<Class<?>, Constructor<?>> CLASS_TO_CONSTRUCTOR = new ConcurrentHashMap<Class<?>, Constructor<?>>();
 
     @Redirect(method={"createEntityByName"}, at=@At(value="INVOKE", target="Ljava/lang/Class;getConstructor([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;", remap=false))
     private static Constructor<?> createEntityByName$cacheConstructor(Class<? extends Entity> instance, Class<?>[] parameterTypes) {

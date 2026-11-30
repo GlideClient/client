@@ -51,13 +51,18 @@ public class Blur {
     }
 
     private static void createFbos() {
-        int w = mc.displayWidth;
-        int h = mc.displayHeight;
+        int w = Math.max(mc.displayWidth, 1);
+        int h = Math.max(mc.displayHeight, 1);
+
+        if (nvgImage != -1 && Glide.getInstance().getNanoVGManager() != null) {
+            NanoVG.nvgDeleteImage(Glide.getInstance().getNanoVGManager().getContext(), nvgImage);
+            nvgImage = -1;
+        }
 
         fboHalf.deleteFramebuffer();
-        fboHalf = new Framebuffer(w / 2, h / 2, false);
+        fboHalf = new Framebuffer(Math.max(w / 2, 1), Math.max(h / 2, 1), false);
         fboQuart.deleteFramebuffer();
-        fboQuart = new Framebuffer(w / 4, h / 4, false);
+        fboQuart = new Framebuffer(Math.max(w / 4, 1), Math.max(h / 4, 1), false);
         fboEighth.deleteFramebuffer();
         fboEighth = new Framebuffer(Math.max(w / 8, 1), Math.max(h / 8, 1), false);
 
@@ -167,15 +172,16 @@ public class Blur {
     }
 
     public static void drawBlurMod(float x, float y, float w, float h, float radius) {
-        if (!InternalSettingsMod.getInstance().getBlurSetting().isToggled()) return;
-        long ctx = Glide.getInstance().getNanoVGManager().getContext();
+        if (!InternalSettingsMod.getInstance().getBlurSetting().isToggled() || nvgImage == -1) return;
+        NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
+        long ctx = nvg.getContext();
         ScaledResolution sr = new ScaledResolution(mc);
 
         ComboSetting setting = InternalSettingsMod.getInstance().getModThemeSetting();
         Option theme = setting.getOption();
         boolean rectShape = theme.getTranslate().equals(TranslateText.RECT) || theme.getTranslate().equals(TranslateText.GRADIENT_SIMPLE);
 
-        NVGPaint paint = NVGPaint.calloc();
+        NVGPaint paint = nvg.getAvailablePaint();
 
         NanoVG.nvgBeginPath(ctx);
         if (rectShape) {
@@ -187,8 +193,6 @@ public class Blur {
         NanoVG.nvgFillPaint(ctx, paint);
         NanoVG.nvgFill(ctx);
         NanoVG.nvgClosePath(ctx);
-
-        paint.free();
     }
 
 
@@ -197,25 +201,25 @@ public class Blur {
     }
 
     public static void drawBlur(Runnable r) {
-        if (!InternalSettingsMod.getInstance().getBlurSetting().isToggled()) return;
-        long ctx = Glide.getInstance().getNanoVGManager().getContext();
+        if (!InternalSettingsMod.getInstance().getBlurSetting().isToggled() || nvgImage == -1) return;
+        NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
+        long ctx = nvg.getContext();
         ScaledResolution sr = new ScaledResolution(mc);
-        NVGPaint paint = NVGPaint.calloc();
+        NVGPaint paint = nvg.getAvailablePaint();
         NanoVG.nvgBeginPath(ctx);
         r.run();
         NanoVG.nvgImagePattern(ctx, 0f, 0f, sr.getScaledWidth(), sr.getScaledHeight(), 0f, nvgImage, 1f, paint);
         NanoVG.nvgFillPaint(ctx, paint);
         NanoVG.nvgFill(ctx);
         NanoVG.nvgClosePath(ctx);
-
-        paint.free();
     }
 
     public static void drawBlurRounded(float x, float y, float w, float h, float radius) {
-        if (!InternalSettingsMod.getInstance().getBlurSetting().isToggled()) return;
-        long ctx = Glide.getInstance().getNanoVGManager().getContext();
+        if (!InternalSettingsMod.getInstance().getBlurSetting().isToggled() || nvgImage == -1) return;
+        NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
+        long ctx = nvg.getContext();
         ScaledResolution sr = new ScaledResolution(mc);
-        NVGPaint paint = NVGPaint.calloc();
+        NVGPaint paint = nvg.getAvailablePaint();
 
         NanoVG.nvgBeginPath(ctx);
         NanoVG.nvgRoundedRect(ctx, x, y, w, h, radius);
@@ -223,15 +227,14 @@ public class Blur {
         NanoVG.nvgFillPaint(ctx, paint);
         NanoVG.nvgFill(ctx);
         NanoVG.nvgClosePath(ctx);
-
-        paint.free();
     }
 
     public static void drawBlurRect(float x, float y, float w, float h) {
-        if (!InternalSettingsMod.getInstance().getBlurSetting().isToggled()) return;
-        long ctx = Glide.getInstance().getNanoVGManager().getContext();
+        if (!InternalSettingsMod.getInstance().getBlurSetting().isToggled() || nvgImage == -1) return;
+        NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
+        long ctx = nvg.getContext();
         ScaledResolution sr = new ScaledResolution(mc);
-        NVGPaint paint = NVGPaint.calloc();
+        NVGPaint paint = nvg.getAvailablePaint();
 
         NanoVG.nvgBeginPath(ctx);
         NanoVG.nvgRect(ctx, x, y, w, h);
@@ -239,8 +242,6 @@ public class Blur {
         NanoVG.nvgFillPaint(ctx, paint);
         NanoVG.nvgFill(ctx);
         NanoVG.nvgClosePath(ctx);
-
-        paint.free();
     }
 
     public static void drawScreen(NanoVGManager nvg, ScaledResolution sr, float blurRadius) {

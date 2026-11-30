@@ -1,8 +1,14 @@
 package me.eldodebug.soar.hooks;
 
 import java.awt.Color;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 
+import me.eldodebug.soar.management.mods.impl.ChatTranslateMod;
 import me.eldodebug.soar.utils.ColorUtils;
+import me.eldodebug.soar.utils.Multithreading;
 import me.eldodebug.soar.utils.mouse.MouseUtils;
 import me.eldodebug.soar.utils.render.RenderUtils;
 import me.eldodebug.soar.utils.translate.Translator;
@@ -58,18 +64,97 @@ public class GuiChatHook {
 		}
 	}
 	
+	private static final Set<String> AUTH_COMMANDS = new HashSet<>(Arrays.asList(
+			"/login", "/l", "/register", "/reg", "/changepassword", "/changepw", "/unregister", "/auth"
+	));
+	private static final Set<String> TARGETED_DM_COMMANDS = new HashSet<>(Arrays.asList(
+			"/msg", "/tell", "/w", "/whisper", "/pm", "/dm", "/m"
+	));
+	private static final Set<String> REPLY_DM_COMMANDS = new HashSet<>(Arrays.asList(
+			"/r", "/reply"
+	));
+
+	private static void sendChatOnMainThread(String text) {
+		mc.addScheduledTask(() -> {
+			if (mc.ingameGUI != null) {
+				mc.ingameGUI.getChatGUI().addToSentMessages(text);
+			}
+			if (mc.thePlayer != null) {
+				mc.thePlayer.sendChatMessage(text);
+			}
+		});
+	}
+
     public static void sendTranslatedMessage(String message) {
-    	
-    	String lastMessage = message;
-    	
-    	if(!lastMessage.startsWith(".soarcmd") || !lastMessage.startsWith("/")) {
-    		try {
-				lastMessage = Translator.translate(lastMessage, Translator.AUTO_DETECT, translateTo);
-			} catch (Exception e) {}
+    	if (message == null) {
+    		return;
     	}
-    	
-        mc.ingameGUI.getChatGUI().addToSentMessages(lastMessage);
-        mc.thePlayer.sendChatMessage(lastMessage);
+    	String trimmed = message.trim();
+    	if (trimmed.isEmpty() || trimmed.startsWith(".soarcmd")) {
+    		sendChatOnMainThread(message);
+    		return;
+    	}
+
+    	ChatTranslateMod mod = ChatTranslateMod.getInstance();
+    	boolean translateCommands = mod != null && mod.getTranslateCommandsSetting().isToggled();
+    	boolean translateDms = mod != null && mod.getTranslateDirectMessagesSetting().isToggled();
+
+    	String prefix = "";
+    	String bodyToTranslate = null;
+
+    	if (trimmed.startsWith("/")) {
+    		String[] parts = trimmed.split("\\s+", 3);
+    		String cmd = parts[0].toLowerCase(Locale.ROOT);
+
+    		// Never transmit authentication / password commands to third-party APIs
+    		if (AUTH_COMMANDS.contains(cmd)) {
+    			sendChatOnMainThread(message);
+    			return;
+    		}
+
+    		if (TARGETED_DM_COMMANDS.contains(cmd)) {
+    			if (translateDms && parts.length == 3 && !parts[2].isEmpty()) {
+    				prefix = parts[0] + " " + parts[1] + " ";
+    				bodyToTranslate = parts[2];
+    			}
+    		} else if (REPLY_DM_COMMANDS.contains(cmd)) {
+    			if (translateDms) {
+    				int firstSpace = trimmed.indexOf(' ');
+    				if (firstSpace > 0 && firstSpace + 1 < trimmed.length()) {
+    					prefix = trimmed.substring(0, firstSpace + 1);
+    					bodyToTranslate = trimmed.substring(firstSpace + 1);
+    				}
+    			}
+    		} else if (translateCommands) {
+    			int firstSpace = trimmed.indexOf(' ');
+    			if (firstSpace > 0 && firstSpace + 1 < trimmed.length()) {
+    				prefix = trimmed.substring(0, firstSpace + 1);
+    				bodyToTranslate = trimmed.substring(firstSpace + 1);
+    			}
+    		}
+    	} else {
+    		bodyToTranslate = message;
+    	}
+
+    	if (bodyToTranslate == null || bodyToTranslate.trim().isEmpty()) {
+    		sendChatOnMainThread(message);
+    		return;
+    	}
+
+    	final String finalPrefix = prefix;
+    	final String finalBody = bodyToTranslate;
+    	final String targetLang = translateTo;
+
+    	Multithreading.runAsync(() -> {
+    		String out = message;
+    		try {
+    			String translated = Translator.translate(finalBody, Translator.AUTO_DETECT, targetLang);
+    			if (translated != null && !translated.isEmpty()) {
+    				out = finalPrefix + translated;
+    			}
+    		} catch (Exception ignored) {}
+    		sendChatOnMainThread(out);
+    	});
     }
 
 	public static boolean isToggled() {

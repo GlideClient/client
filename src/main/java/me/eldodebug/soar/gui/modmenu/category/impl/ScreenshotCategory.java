@@ -38,12 +38,14 @@ public class ScreenshotCategory extends Category {
 	@Override
 	public void initCategory() {
 		scroll.resetAll();
+		Glide.getInstance().getScreenshotManager().loadScreenshots();
 	}
 	
 	@Override
 	public void initGui() {
 		
 		ScreenshotManager screenshotManager = Glide.getInstance().getScreenshotManager();
+		screenshotManager.loadScreenshots();
 		
 		if(currentScreenshot == null && !screenshotManager.getScreenshots().isEmpty()) {
 			currentScreenshot = screenshotManager.getScreenshots().get(0);
@@ -64,8 +66,6 @@ public class ScreenshotCategory extends Category {
 		int addY = 12;
 		int offsetX = 0;
 		int index = 1;
-		
-		screenshotManager.loadScreenshots();
 		
 		if(currentScreenshot == null && !screenshotManager.getScreenshots().isEmpty()) {
 			currentScreenshot = screenshotManager.getScreenshots().get(0);
@@ -159,7 +159,7 @@ public class ScreenshotCategory extends Category {
 		boolean inside = MouseUtils.isInside(mouseX, mouseY, this.getX() + addX, this.getY() + addY, this.getWidth() - (addX * 2), this.getHeight() - (addY * 2) - 38);
 		boolean trash = MouseUtils.isInside(mouseX, mouseY, this.getX() + this.getWidth() - 61, this.getY() + addY + 4.5F, 16, 16);
 		
-		if(trash && mouseButton == 0) {
+		if(trash && mouseButton == 0 && currentScreenshot != null) {
 			
 			int index = screenshotManager.getScreenshots().indexOf(currentScreenshot) - 1;
 			
@@ -218,5 +218,9 @@ public class ScreenshotCategory extends Category {
 		if(keyCode == Keyboard.KEY_RIGHT) {
 			currentScreenshot = screenshotManager.getNextScreenshot(currentScreenshot);
 		}
+	}
+
+	public void setCurrentScreenshot(Screenshot currentScreenshot) {
+		this.currentScreenshot = currentScreenshot;
 	}
 }

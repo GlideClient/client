@@ -22,7 +22,9 @@ public class MixinBlockStainedGlass extends Block {
     	
     	ClearGlassMod clearGlass = ClearGlassMod.getInstance();
     	
-    	return (!clearGlass.isToggled() || (clearGlass.isToggled() && !clearGlass.getStainedSetting().isToggled()) 
-    			&& super.shouldSideBeRendered(worldIn, pos, side));
+    	if(clearGlass != null && clearGlass.isToggled() && clearGlass.getStainedSetting().isToggled()) {
+    		return false;
+    	}
+    	return super.shouldSideBeRendered(worldIn, pos, side);
     }
 }

@@ -31,7 +31,7 @@ public class ClockMod extends SimpleHUDMod {
 	private ComboSetting modeSetting = new ComboSetting(TranslateText.DESIGN, this, TranslateText.SIMPLE, new ArrayList<Option>(Arrays.asList(
 			new Option(TranslateText.SIMPLE), new Option(TranslateText.FANCY))));
 	
-	private DateFormat df = new SimpleDateFormat("HH:mm a", Locale.US);
+	private DateFormat df = new SimpleDateFormat("hh:mm a", Locale.US);
 	
 	public ClockMod() {
 		super(Icons.CLOCK_24, TranslateText.CLOCK, TranslateText.CLOCK_DESCRIPTION, "", false);
