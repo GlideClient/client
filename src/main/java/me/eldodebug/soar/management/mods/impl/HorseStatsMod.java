@@ -2,30 +2,35 @@ package me.eldodebug.soar.management.mods.impl;
 
 import java.text.DecimalFormat;
 
+import com.glideclient.module.hud.HUDContext;
+import com.glideclient.module.hud.HUDModule;
+import com.glideclient.module.hud.HUDTextFont;
+import com.glideclient.types.Size;
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.management.event.EventTarget;
 import me.eldodebug.soar.management.event.impl.EventNVG;
 import me.eldodebug.soar.management.event.impl.EventRender2D;
 import me.eldodebug.soar.management.language.TranslateText;
-import me.eldodebug.soar.management.mods.HUDMod;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Fonts;
 import me.eldodebug.soar.management.nanovg.font.Icons;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.passive.EntityHorse;
 
-public class HorseStatsMod extends HUDMod {
+public class HorseStatsMod extends HUDModule {
 
 	private DecimalFormat df = new DecimalFormat("0.0");
+	private String speed;
+	private String jump;
 	
 	public HorseStatsMod() {
 		super(Icons.STATUS_24, TranslateText.HORSE_STATS, TranslateText.HORSE_STATS_DESCRIPTION, "", false);
 	}
 	
-	@EventTarget
-	public void onRender2D(EventNVG event) {
-		String speed = "Speed: 0.0 b/s";
-		String jump = "Jump: 0.0 Blocks";
+	@Override
+	public void measure() {
+		speed = "Speed: 0.0 b/s";
+		jump = "Jump: 0.0 Blocks";
 		
 		if(mc.objectMouseOver.entityHit instanceof EntityHorse) {
 			
@@ -37,13 +42,14 @@ public class HorseStatsMod extends HUDMod {
 			}
 		}
 		
-		this.drawBackground(95, 28);
-		
-		this.drawText(speed, 5.5F, 5.5F, 9, getHudFont(1));
-		this.drawText(jump, 5.5F, 15.5F, 9, getHudFont(1));
-		
-		this.setWidth(95);
-		this.setHeight(28);
+		setSize(new Size(95f, 28f));
+	}
+
+	@Override
+	protected void draw(HUDContext ctx) {
+		ctx.style.drawBackground(ctx, element.bounds());
+		ctx.style.drawText(ctx, element.bounds().x + 5.5f, element.bounds().y + 5.5f, speed, 9f, HUDTextFont.REGULAR);
+		ctx.style.drawText(ctx, element.bounds().x + 5.5f, element.bounds().y + 15.5f, jump, 9f, HUDTextFont.REGULAR);
 	}
 	
     private String getHorseSpeedRounded(double baseSpeed) {

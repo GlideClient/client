@@ -478,13 +478,21 @@ public class NanoVGManager {
         drawText(text, x, y, color.getRGB(), size, font);
     }
 
+    public void drawText(String text, float x, float y, Color color, float size, Font font, int alignment) {
+        drawText(text, x, y, color.getRGB(), size, font, alignment);
+    }
+
     public void drawText(String text, float x, float y, int color, float size, Font font) {
+        drawText(text, x, y, color, size, font, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
+    }
+
+    public void drawText(String text, float x, float y, int color, float size, Font font, int alignment) {
         y += size / 2;
 
         NanoVG.nvgBeginPath(nvg);
         NanoVG.nvgFontSize(nvg, size);
         NanoVG.nvgFontFace(nvg, font.getName());
-        NanoVG.nvgTextAlign(nvg, NanoVG.NVG_ALIGN_LEFT | NanoVG.NVG_ALIGN_MIDDLE);
+        NanoVG.nvgTextAlign(nvg, alignment);
 
         NVGColor nvgColor = getColor(color);
 

@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 import eu.shoroa.contrib.render.Blur;
+import com.glideclient.module.hud.HUDModule;
+import com.glideclient.types.Rect;
 import me.eldodebug.soar.management.event.impl.EventNVG;
 import me.eldodebug.soar.management.mods.impl.InternalSettingsMod;
 import org.lwjgl.input.Keyboard;
@@ -35,12 +37,15 @@ public class GuiEditHUD extends GuiScreen {
 	private boolean fromModMenu;
 	private boolean snapping, canSnap;
 	private ArrayList<HUDMod> mods;
+	private ArrayList<HUDModule> hudModules;
 	int localMouseX = -1, localMouseY = -1;
 	
 	public GuiEditHUD(boolean fromModMenu) {
 		this.fromModMenu = fromModMenu;
 		this.mods = Glide.getInstance().getModManager().getHudMods();
+		this.hudModules = Glide.getInstance().getModManager().getHUDModules();
 		Collections.reverse(mods);
+		Collections.reverse(hudModules);
 	}
 	
 	@Override
@@ -49,6 +54,9 @@ public class GuiEditHUD extends GuiScreen {
 		for(HUDMod m : mods) {
 			m.setDragging(false);
 			m.getAnimation().setValue(0.0F);
+		}
+		for (HUDModule m : hudModules) {
+			m.element().endDrag();
 		}
 		
 		introAnimation = new EaseBackIn(500, 1.0F, 0F);
@@ -212,15 +220,52 @@ public class GuiEditHUD extends GuiScreen {
 				nvg.drawOutlineRoundedRect(m.getX() - 2, m.getY() - 2, m.getWidth() + 4, m.getHeight() + 4, 6.5F * m.getScale(), 2, palette.getBackgroundColor(ColorType.DARK, (int) (m.getAnimation().getValue() * 255)));
 			}
 
+			drawHUDModules(nvg, sr, palette, mouseX, mouseY, shift);
 			new EventNVG(partialTicks).call();
 		});
 
 		new EventRender2D(partialTicks).call();
 		new EventRenderNotification().call();
 	}
+
+	private void drawHUDModules(NanoVGManager nvg, ScaledResolution sr, ColorPalette palette, int mouseX, int mouseY, boolean shift) {
+		for (HUDModule module : hudModules) {
+			if (!module.isToggled() || module.isHide()) {
+				continue;
+			}
+
+			module.measure();
+			Rect bounds = module.element().bounds();
+			if (bounds.contains(mouseX, mouseY)) {
+				int dWheel = Mouse.getDWheel();
+				if (dWheel != 0) {
+					float step = shift ? 0.02f : 0.1f;
+					float scale = module.getScale() + (dWheel > 0 ? step : -step);
+					module.setScale(Math.round(scale * 100f) / 100f);
+				}
+			}
+			module.element().dragTo(mouseX, mouseY);
+			bounds.x = Math.max(0f, Math.min(bounds.x, sr.getScaledWidth() - bounds.width));
+			bounds.y = Math.max(0f, Math.min(bounds.y, sr.getScaledHeight() - bounds.height));
+
+			module.drawMeasured();
+
+			boolean hovered = bounds.contains(mouseX, mouseY);
+			int alpha = hovered || module.element().isDragging() ? 255 : 0;
+			nvg.drawOutlineRoundedRect(bounds.x - 2f, bounds.y - 2f, bounds.width + 4f, bounds.height + 4f,
+					6.5f, 2f, palette.getBackgroundColor(ColorType.DARK, alpha));
+		}
+	}
 	
 	@Override
 	public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
+		if (mouseButton == 0) {
+			for (HUDModule module : hudModules) {
+				if (module.isToggled() && !module.isHide() && module.element().beginDrag(mouseX, mouseY)) {
+					return;
+				}
+			}
+		}
 		
 		for(HUDMod m : mods) {
 			if(m.isToggled() && !m.isHide()) {
@@ -258,6 +303,9 @@ public class GuiEditHUD extends GuiScreen {
 	
 	@Override
 	public void mouseReleased(int mouseX, int mouseY, int mouseButton) {
+		for (HUDModule module : hudModules) {
+			module.element().endDrag();
+		}
 		
 		for(HUDMod m : mods) {
 			m.setDragging(false);

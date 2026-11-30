@@ -161,11 +161,23 @@ public class ModManager {
 
     public ArrayList<HUDMod> getHudMods() {
 
-        ArrayList<HUDMod> result = new ArrayList<HUDMod>();
+        ArrayList<HUDMod> result = new ArrayList<>();
 
         for (Mod m : mods) {
             if (m instanceof HUDMod && ((HUDMod) m).isDraggable()) {
                 result.add((HUDMod) m);
+            }
+        }
+
+        return result;
+    }
+
+    public ArrayList<HUDModule> getHUDModules() {
+        ArrayList<HUDModule> result = new ArrayList<>();
+
+        for (Mod m : mods) {
+            if (m instanceof HUDModule) {
+                result.add((HUDModule) m);
             }
         }
 
@@ -178,7 +190,7 @@ public class ModManager {
 
     public ArrayList<Setting> getSettingsByMod(Mod m) {
 
-        ArrayList<Setting> result = new ArrayList<Setting>();
+        ArrayList<Setting> result = new ArrayList<>();
 
         for (Setting s : settings) {
             if (s.getParent().equals(m)) {
@@ -240,7 +252,9 @@ public class ModManager {
 
     public void drawHUDModules() {
         NanoVGManager n = Glide.getInstance().getNanoVGManager();
-        n.setupAndDraw(() -> getMods().stream().filter(m -> m instanceof HUDModule).forEach(m -> ((HUDModule) m).draw()));
+        n.setupAndDraw(() -> getMods().stream()
+                .filter(m -> m instanceof HUDModule && m.isToggled() && !m.isHide())
+                .forEach(m -> ((HUDModule) m).draw()));
     }
 }
 

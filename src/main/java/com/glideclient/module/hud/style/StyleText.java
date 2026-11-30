@@ -1,6 +1,7 @@
 package com.glideclient.module.hud.style;
 
 import com.glideclient.module.hud.HUDContext;
+import com.glideclient.module.hud.HUDTextAlignment;
 import com.glideclient.types.Rect;
 import eu.shoroa.contrib.render.Blur;
 import me.eldodebug.soar.Glide;
@@ -17,11 +18,11 @@ public class StyleText implements HUDStyle {
     }
 
     @Override
-    public void drawText(HUDContext ctx, float x, float y, String text, float size, Font font) {
+    public void drawText(HUDContext ctx, float x, float y, String text, float size, Font font, HUDTextAlignment alignment) {
         ctx.renderer.fontBlur(20);
-        ctx.renderer.drawText(text, x, y, 0x00000000 | (210 << 24), size, font);
+        ctx.renderer.drawText(text, x, y, 0x00000000 | (210 << 24), size, font, alignment.nanoVGAlignment());
         ctx.renderer.fontBlur(0);
-        ctx.renderer.drawText(text, x, y, 0x00FFFFFF | (210 << 24), size, font);
+        ctx.renderer.drawText(text, x, y, 0x00FFFFFF | (210 << 24), size, font, alignment.nanoVGAlignment());
     }
 
     @Override

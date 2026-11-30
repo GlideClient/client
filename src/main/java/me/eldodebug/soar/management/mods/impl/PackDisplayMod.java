@@ -3,6 +3,10 @@ package me.eldodebug.soar.management.mods.impl;
 import java.io.IOException;
 import java.util.List;
 
+import com.glideclient.module.hud.HUDContext;
+import com.glideclient.module.hud.HUDModule;
+import com.glideclient.module.hud.HUDTextFont;
+import com.glideclient.types.Size;
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.injection.interfaces.IMixinMinecraft;
 import me.eldodebug.soar.management.event.EventTarget;
@@ -10,7 +14,6 @@ import me.eldodebug.soar.management.event.impl.EventNVG;
 import me.eldodebug.soar.management.event.impl.EventRender2D;
 import me.eldodebug.soar.management.event.impl.EventSwitchTexture;
 import me.eldodebug.soar.management.language.TranslateText;
-import me.eldodebug.soar.management.mods.HUDMod;
 import me.eldodebug.soar.management.mods.settings.impl.BooleanSetting;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Fonts;
@@ -22,7 +25,7 @@ import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.client.resources.ResourcePackRepository;
 import net.minecraft.util.ResourceLocation;
 
-public class PackDisplayMod extends HUDMod {
+public class PackDisplayMod extends HUDModule {
 
 	private IResourcePack pack;
 	private ResourceLocation currentPack;
@@ -30,6 +33,8 @@ public class PackDisplayMod extends HUDMod {
 	private List<ResourcePackRepository.Entry> packs = resourcePackRepository.getRepositoryEntries();
 	
 	private BooleanSetting compactSetting = new BooleanSetting(TranslateText.COMPACT, this, false);
+	private String packName;
+	private float imageX, imageY, imageSize, textX, textY, imageRadius;
 	
 	public PackDisplayMod() {
 		super(Icons.TEXT_BULLET_LIST_SQUARE_24, TranslateText.PACK_DISPLAY, TranslateText.PACK_DISPLAY_DESCRIPTION, "", false);
@@ -41,34 +46,31 @@ public class PackDisplayMod extends HUDMod {
 		this.loadTexture();
 	}
 	
-	@EventTarget
-	public void onRender2D(EventNVG event) {
+	@Override
+	public void measure() {
 		if(pack == null) {
 			pack = this.getCurrentPack();
 		}
 
-		drawNanoVG();
-	}
-	
-	private void drawNanoVG() {
+		packName = ColorUtils.removeColorCode(pack.getPackName()).replace(".zip", "");
 		
-		String name = ColorUtils.removeColorCode(pack.getPackName()).replace(".zip", "");
-		
-		float stringWidth = this.getTextWidth(name, 9, getHudFont(1));
+		float stringWidth = Glide.getInstance().getNanoVGManager().getTextWidth(packName, 9f, HUDTextFont.REGULAR.resolve());
 		boolean compact = compactSetting.isToggled();
-		int imgSize = compact ? 12 : 30;
-		float imgX = compact ? 5F : 4.5F;
-		float imgY = compact ? 3F : 4.5F;
-		float textX = compact ? 20.5F : 38F;
-		float textY = compact ? 5.5F : 7F;
-		
-		this.drawBackground((compact ? 24 : 44) + stringWidth, compact ? 18 : 39);
-		
-		this.drawRoundedImage(mc.getTextureManager().getTexture(currentPack).getGlTextureId(), imgX, imgY, imgSize, imgSize, compact ? 2 : 4);
-		this.drawText(name, textX, textY, 9, getHudFont(1));
-		
-		this.setWidth((int) ((compact ? 24 : 44) + stringWidth));
-		this.setHeight(compact ? 18 : 39);
+		imageSize = compact ? 12f : 30f;
+		imageX = compact ? 5f : 4.5f;
+		imageY = compact ? 3f : 4.5f;
+		textX = compact ? 20.5f : 38f;
+		textY = compact ? 5.5f : 7f;
+		imageRadius = compact ? 2f : 4f;
+		setSize(new Size((compact ? 24f : 44f) + stringWidth, compact ? 18f : 39f));
+	}
+
+	@Override
+	protected void draw(HUDContext ctx) {
+		ctx.style.drawBackground(ctx, element.bounds());
+		ctx.renderer.drawRoundedImage(mc.getTextureManager().getTexture(currentPack).getGlTextureId(),
+				element.bounds().x + imageX, element.bounds().y + imageY, imageSize, imageSize, imageRadius);
+		ctx.style.drawText(ctx, element.bounds().x + textX, element.bounds().y + textY, packName, 9f, HUDTextFont.REGULAR);
 	}
 	
 	@EventTarget

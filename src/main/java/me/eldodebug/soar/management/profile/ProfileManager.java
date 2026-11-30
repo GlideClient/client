@@ -6,6 +6,7 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.util.concurrent.CopyOnWriteArrayList;
 
+import com.glideclient.module.hud.HUDModule;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 
@@ -137,6 +138,12 @@ public class ProfileManager {
 					mJsonObject.addProperty("Height", hMod.getHeight());
 					mJsonObject.addProperty("Scale", hMod.getScale());
 				}
+
+				if (m instanceof HUDModule) {
+					mJsonObject.addProperty("X", ((HUDModule) m).element().bounds().x);
+					mJsonObject.addProperty("Y", ((HUDModule) m).element().bounds().y);
+					mJsonObject.addProperty("Scale", ((HUDModule) m).getScale());
+				}
 				
 				modJsonObject.add(m.getNameKey(), mJsonObject);
 				
@@ -260,6 +267,13 @@ public class ProfileManager {
 						hMod.setWidth(JsonUtils.getIntProperty(mJsonObject, "Width", 100));
 						hMod.setHeight(JsonUtils.getIntProperty(mJsonObject, "Height", 100));
 						hMod.setScale(JsonUtils.getFloatProperty(mJsonObject, "Scale", 1));
+					}
+
+					if (m instanceof HUDModule) {
+						HUDModule hudModule = (HUDModule) m;
+						hudModule.element().bounds().x = JsonUtils.getFloatProperty(mJsonObject, "X", hudModule.element().bounds().x);
+						hudModule.element().bounds().y = JsonUtils.getFloatProperty(mJsonObject, "Y", hudModule.element().bounds().y);
+						hudModule.setScale(JsonUtils.getFloatProperty(mJsonObject, "Scale", hudModule.getScale()));
 					}
 					
 					if(modManager.getSettingsByMod(m) != null) {

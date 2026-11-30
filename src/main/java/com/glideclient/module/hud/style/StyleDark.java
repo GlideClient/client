@@ -1,6 +1,7 @@
 package com.glideclient.module.hud.style;
 
 import com.glideclient.module.hud.HUDContext;
+import com.glideclient.module.hud.HUDTextAlignment;
 import com.glideclient.types.Rect;
 import eu.shoroa.contrib.render.Blur;
 import me.eldodebug.soar.Glide;
@@ -18,8 +19,8 @@ public class StyleDark implements HUDStyle {
     }
 
     @Override
-    public void drawText(HUDContext ctx, float x, float y, String text, float size, Font font) {
-        ctx.renderer.drawText(text, x, y, Glide.getInstance().getColorManager().getCurrentColor().getInterpolateColor(210), size, font);
+    public void drawText(HUDContext ctx, float x, float y, String text, float size, Font font, HUDTextAlignment alignment) {
+        ctx.renderer.drawText(text, x, y, Glide.getInstance().getColorManager().getCurrentColor().getInterpolateColor(210), size, font, alignment.nanoVGAlignment());
     }
 
     @Override

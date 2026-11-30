@@ -15,9 +15,12 @@ import me.eldodebug.soar.management.mods.impl.InternalSettingsMod;
 
 public abstract class HUDModule extends Mod {
     protected final DragElement element = new DragElement();
+    private final Size contentSize = new Size();
+    private float scale = 1f;
 
     public HUDModule(String icon, TranslateText nameTranslate, TranslateText descriptionTranslate, String alias, boolean restricted) {
         super(icon, nameTranslate, descriptionTranslate, ModCategory.HUD, alias, restricted);
+        setPos(100f, 100f);
     }
 
     public abstract void measure();
@@ -26,7 +29,27 @@ public abstract class HUDModule extends Mod {
 
     public void draw() {
         measure();
-        draw(new HUDContext(this, Glide.getInstance().getNanoVGManager(), getStyle()));
+        drawMeasured();
+    }
+
+    public final void drawMeasured() {
+        Rect bounds = element.bounds();
+        float scaledWidth = bounds.width;
+        float scaledHeight = bounds.height;
+        bounds.setSize(contentSize);
+
+        Glide.getInstance().getNanoVGManager().save();
+        try {
+            Glide.getInstance().getNanoVGManager().scale(bounds.x, bounds.y, scale);
+            draw(new HUDContext(this, Glide.getInstance().getNanoVGManager(), getStyle()));
+        } finally {
+            Glide.getInstance().getNanoVGManager().restore();
+            bounds.setSize(scaledWidth, scaledHeight);
+        }
+    }
+
+    public final DragElement element() {
+        return element;
     }
 
     public final HUDStyle getStyle() {
@@ -38,10 +61,21 @@ public abstract class HUDModule extends Mod {
     }
 
     protected void setSize(Size size) {
-        this.element.bounds().setSize(size);
+        contentSize.set(size);
+        this.element.bounds().setSize(size.width * scale, size.height * scale);
     }
 
     protected void setBounds(Rect bounds) {
-        this.element.bounds().set(bounds);
+        setPos(bounds.x, bounds.y);
+        setSize(new Size(bounds.width, bounds.height));
+    }
+
+    public final float getScale() {
+        return scale;
+    }
+
+    public final void setScale(float scale) {
+        this.scale = Math.max(0.2f, Math.min(5f, scale));
+        element.bounds().setSize(contentSize.width * this.scale, contentSize.height * this.scale);
     }
 }

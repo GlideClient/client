@@ -3,39 +3,33 @@ package me.eldodebug.soar.management.mods.impl;
 import me.eldodebug.soar.management.event.EventTarget;
 import me.eldodebug.soar.management.event.impl.*;
 import me.eldodebug.soar.management.language.TranslateText;
-import me.eldodebug.soar.management.mods.SimpleHUDMod;
+import com.glideclient.module.hud.SimpleHUDModule;
 import me.eldodebug.soar.management.mods.settings.impl.BooleanSetting;
 import me.eldodebug.soar.management.nanovg.font.Icons;
 import me.eldodebug.soar.management.nanovg.font.LegacyIcon;
 
-public class ComboCounterMod extends SimpleHUDMod {
+public class ComboCounterMod extends SimpleHUDModule {
 
 	private BooleanSetting iconSetting = new BooleanSetting(TranslateText.ICON, this, true);
-	
+
 	private long hitTime = -1;
 	private int combo, possibleTarget;
-	
+
 	public ComboCounterMod() {
 		super(Icons.SHIFTS_30_MINUTES_24, TranslateText.COMBO_COUNTER, TranslateText.COMBO_COUNTER_DESCRIPTION, "", false);
 	}
-
-	@EventTarget
-	public void onRender2D(EventNVG event) {
-		this.draw();
-	}
-	
 	@EventTarget
 	public void onTick(EventTick event) {
 		if((System.currentTimeMillis() - hitTime) > 2000) {
 			combo = 0;
 		}
 	}
-	
+
 	@EventTarget
 	public void onAttackEntity(EventAttackEntity event) {
 		possibleTarget = event.getEntity().getEntityId();
 	}
-	
+
 	@EventTarget
 	public void onDamageEntity(EventDamageEntity event) {
 		if(event.getEntity().getEntityId() == possibleTarget) {
@@ -46,7 +40,7 @@ public class ComboCounterMod extends SimpleHUDMod {
 			combo = 0;
 		}
 	}
-	
+
 	@Override
 	public String getText() {
 		if(combo == 0) {
@@ -55,7 +49,7 @@ public class ComboCounterMod extends SimpleHUDMod {
 			return combo + " Combo";
 		}
 	}
-	
+
 	@Override
 	public String getIcon() {
 		return iconSetting.isToggled() ? LegacyIcon.BAR_CHERT : null;
