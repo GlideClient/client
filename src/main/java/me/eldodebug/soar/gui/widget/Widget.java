@@ -1,8 +1,8 @@
 package me.eldodebug.soar.gui.widget;
 
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
-import me.eldodebug.soar.types.Rect;
-import me.eldodebug.soar.types.Size;
+import com.glideclient.types.Rect;
+import com.glideclient.types.Size;
 
 public abstract class Widget {
     private float x, y, width, height;

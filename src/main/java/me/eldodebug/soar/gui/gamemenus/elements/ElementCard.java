@@ -5,7 +5,7 @@ import me.eldodebug.soar.gui.widget.WidgetButtonBase;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Fonts;
-import me.eldodebug.soar.types.Color;
+import com.glideclient.types.Color;
 import net.minecraft.util.ResourceLocation;
 
 import java.io.File;

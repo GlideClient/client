@@ -11,7 +11,7 @@ import me.eldodebug.soar.management.profile.mainmenu.impl.Background;
 import me.eldodebug.soar.management.profile.mainmenu.impl.CustomBackground;
 import me.eldodebug.soar.management.profile.mainmenu.impl.DefaultBackground;
 import me.eldodebug.soar.management.profile.mainmenu.impl.PanoramaBackground;
-import me.eldodebug.soar.types.Color;
+import com.glideclient.types.Color;
 import me.eldodebug.soar.utils.mouse.MouseUtils;
 import net.minecraft.util.ResourceLocation;
 

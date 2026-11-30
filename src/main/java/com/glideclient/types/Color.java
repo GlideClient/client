@@ -1,4 +1,4 @@
-package me.eldodebug.soar.types;
+package com.glideclient.types;
 
 public class Color {
     private float r, g, b, a;

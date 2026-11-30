@@ -4,7 +4,7 @@ import eu.shoroa.contrib.render.Blur;
 import me.eldodebug.soar.gui.widget.WidgetButtonBase;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Font;
-import me.eldodebug.soar.types.Color;
+import com.glideclient.types.Color;
 import me.eldodebug.soar.utils.MathUtils;
 import org.lwjgl.nanovg.NanoVG;
 

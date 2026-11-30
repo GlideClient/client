@@ -9,8 +9,8 @@ import me.eldodebug.soar.GlideMeta;
 import me.eldodebug.soar.gui.mainmenu.impl.UpdateScene;
 import me.eldodebug.soar.gui.mainmenu.impl.welcome.*;
 import me.eldodebug.soar.gui.mainmenu.widget.WidgetMenuIconButton;
-import me.eldodebug.soar.types.Rect;
-import me.eldodebug.soar.types.Size;
+import com.glideclient.types.Rect;
+import com.glideclient.types.Size;
 import me.eldodebug.soar.utils.Sound;
 import org.lwjgl.input.Mouse;
 
@@ -49,12 +49,12 @@ public class GuiGlideMainMenu extends GuiScreen {
     private Rect backgroundRect = new Rect();
     private Size backgroundSize = new Size();
 
-    private WidgetMenuIconButton backgroundsButton = new WidgetMenuIconButton(Fonts.LEGACYICON, LegacyIcon.IMAGE, new me.eldodebug.soar.types.Color(0x7837FF37), 0, 0, 22, 22, () -> {
+    private WidgetMenuIconButton backgroundsButton = new WidgetMenuIconButton(Fonts.LEGACYICON, LegacyIcon.IMAGE, new com.glideclient.types.Color(0x7837FF37), 0, 0, 22, 22, () -> {
         if (!this.getCurrentScene().equals(getSceneByClass(BackgroundScene.class)))
             this.setCurrentScene(this.getSceneByClass(BackgroundScene.class));
     });
 
-    private WidgetMenuIconButton closeButton = new WidgetMenuIconButton(Fonts.LEGACYICON, LegacyIcon.X, new me.eldodebug.soar.types.Color(0x78FF3737), 0, 0, 22, 22, () -> {
+    private WidgetMenuIconButton closeButton = new WidgetMenuIconButton(Fonts.LEGACYICON, LegacyIcon.X, new com.glideclient.types.Color(0x78FF3737), 0, 0, 22, 22, () -> {
         mc.shutdown();
     });
 

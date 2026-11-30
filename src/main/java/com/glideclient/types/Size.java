@@ -1,4 +1,4 @@
-package me.eldodebug.soar.types;
+package com.glideclient.types;
 
 public final class Size {
     public float width;

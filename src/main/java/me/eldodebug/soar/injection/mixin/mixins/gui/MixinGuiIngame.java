@@ -85,6 +85,8 @@ public abstract class MixinGuiIngame implements IMixinGuiIngame {
 		if(!(mc.currentScreen instanceof GuiModMenu)) {
 			new EventRenderNotification().call();
 		}
+
+		Glide.getInstance().getModManager().drawHUDModules();
 	}
 	
     @Redirect(method = "renderPlayerStats", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiIngame;drawTexturedModalRect(IIIIII)V"))

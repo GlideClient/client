@@ -22,11 +22,10 @@ import java.awt.Color;
 import java.io.File;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
-import java.util.HashMap;
 
-import me.eldodebug.soar.types.CircQueue;
-import me.eldodebug.soar.types.Rect;
-import me.eldodebug.soar.types.Size;
+import com.glideclient.types.CircQueue;
+import com.glideclient.types.Rect;
+import com.glideclient.types.Size;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;

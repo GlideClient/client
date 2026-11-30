@@ -1,4 +1,4 @@
-package me.eldodebug.soar.types;
+package com.glideclient.types;
 
 public class CircQueue<T> {
     private final T[] arr;

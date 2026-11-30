@@ -1,4 +1,4 @@
-package me.eldodebug.soar.types;
+package com.glideclient.types;
 
 public final class Rect {
     public float x;
@@ -39,6 +39,12 @@ public final class Rect {
     public Rect setSize(float w, float h) {
         this.width = w;
         this.height = h;
+        return this;
+    }
+
+    public Rect setSize(Size size) {
+        this.width = size.width;
+        this.height = size.height;
         return this;
     }
 
