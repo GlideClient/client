@@ -37,18 +37,19 @@ public class Translator {
             URL url = new URL("https://edge.microsoft.com/translate/auth");
             HttpURLConnection con = (HttpURLConnection) url.openConnection();
             con.setRequestMethod("GET");
+            con.setConnectTimeout(5000);
+            con.setReadTimeout(5000);
 
-            BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()));
-            String inputLine;
-            StringBuffer content = new StringBuffer();
-            
-            while ((inputLine = in.readLine()) != null) {
-                content.append(inputLine);
+            StringBuilder content = new StringBuilder();
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream(), "utf-8"))) {
+                String inputLine;
+                while ((inputLine = in.readLine()) != null) {
+                    content.append(inputLine);
+                }
             }
             
-            in.close();
-            
             authCache = content.toString();
+            timer.reset();
             
             return authCache;
     	}
@@ -61,6 +62,8 @@ public class Translator {
         URL url = new URL("https://api.cognitive.microsofttranslator.com/translate?from=" + from + "&to=" + to + "&api-version=3.0&includeSentenceLength=true");
         HttpURLConnection con = (HttpURLConnection) url.openConnection();
         con.setRequestMethod("POST");
+        con.setConnectTimeout(5000);
+        con.setReadTimeout(5000);
         con.setRequestProperty("Content-Type", "application/json");
         con.setRequestProperty("authorization", "Bearer " + auth());
 
@@ -70,17 +73,18 @@ public class Translator {
         String jsonInputString = sj.toString();
 
         con.setDoOutput(true);
-        OutputStream os = con.getOutputStream();
-        byte[] input = jsonInputString.getBytes("utf-8");
-        os.write(input, 0, input.length);
-
-        BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), "utf-8"));
-        String responseLine;
-        StringBuffer responseContent = new StringBuffer();
-        while ((responseLine = br.readLine()) != null) {
-            responseContent.append(responseLine.trim());
+        try (OutputStream os = con.getOutputStream()) {
+            byte[] input = jsonInputString.getBytes("utf-8");
+            os.write(input, 0, input.length);
         }
-        br.close();
+
+        StringBuilder responseContent = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputStream(), "utf-8"))) {
+            String responseLine;
+            while ((responseLine = br.readLine()) != null) {
+                responseContent.append(responseLine.trim());
+            }
+        }
 
         JsonParser parser = new JsonParser();
         JsonArray jsonArray = parser.parse(responseContent.toString()).getAsJsonArray();

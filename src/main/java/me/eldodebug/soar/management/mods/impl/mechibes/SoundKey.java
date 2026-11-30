@@ -29,6 +29,12 @@ public class SoundKey {
 	public void setVolume(float volume) {
 		sound.setVolume(volume);
 	}
+
+	public void close() {
+		if(sound != null) {
+			sound.close();
+		}
+	}
 	
 	public boolean isPressed() {
 		return pressed;

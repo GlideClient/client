@@ -24,7 +24,7 @@ public class MixinActiveRenderInfo {
     @Final
     private static IntBuffer VIEWPORT;
 
-    @Inject(method = "updateRenderInfo", at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL11;glGetInteger(ILjava/nio/IntBuffer;)V"))
+    @Inject(method = "updateRenderInfo", at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL11;glGetInteger(ILjava/nio/IntBuffer;)V", shift = At.Shift.AFTER, remap = false))
     private static void updateRenderInfo(CallbackInfo ci) {
         Projection.update(MODELVIEW, PROJECTION, VIEWPORT);
     }

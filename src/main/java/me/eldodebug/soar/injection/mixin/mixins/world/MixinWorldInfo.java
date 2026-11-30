@@ -30,7 +30,7 @@ public class MixinWorldInfo {
 			ComboSetting setting = mod.getWeatherSetting();
 			Option weather = setting.getOption();
 			
-			cir.setReturnValue(weather.getTranslate().equals(TranslateText.CLEAR));
+			cir.setReturnValue(!weather.getTranslate().equals(TranslateText.CLEAR));
 		}
 	}
 	

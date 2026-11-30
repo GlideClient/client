@@ -184,13 +184,12 @@ public class SoundSubtitlesMod extends HUDMod {
 	
     private String read(InputStream stream) throws IOException {
     	
-        BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
         StringBuilder stringBuilder = new StringBuilder();
-        
-        String line;
-        
-        while ((line = reader.readLine()) != null) {
-            stringBuilder.append(line);
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                stringBuilder.append(line);
+            }
         }
         
         return stringBuilder.toString();

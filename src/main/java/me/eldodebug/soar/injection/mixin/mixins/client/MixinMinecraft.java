@@ -13,6 +13,7 @@ import me.eldodebug.soar.management.mods.impl.AnimationsMod;
 import me.eldodebug.soar.management.mods.impl.FPSLimiterMod;
 import me.eldodebug.soar.management.mods.impl.FPSSpooferMod;
 import me.eldodebug.soar.management.mods.impl.HitDelayFixMod;
+import me.eldodebug.soar.management.mods.impl.InternalSettingsMod;
 import me.eldodebug.soar.utils.MacOSUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -167,7 +168,9 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
 	 */
 	@Redirect(method = "shutdownMinecraftApplet", at = @At(value = "INVOKE", target = "Ljava/lang/System;exit(I)V", remap = false))
 	private void ignoreGcCall(int i) {
-		try{Thread.sleep(2530);} catch (Exception ignored) {}
+		if(InternalSettingsMod.getInstance() != null && InternalSettingsMod.getInstance().getSoundsUISetting().isToggled()) {
+			try{Thread.sleep(2530);} catch (Exception ignored) {}
+		}
 		System.exit(i);
 	}
 
@@ -331,7 +334,9 @@ public abstract class MixinMinecraft implements IMixinMinecraft {
 				displayGuiScreen(new MenuManager());
 //			}
 //			displayGuiScreen(Glide.getInstance().getMainMenu());
-    	}
+    	} else if(Glide.getInstance().getNotificationManager() != null) {
+			Glide.getInstance().getNotificationManager().onGuiOpen(guiScreenIn);
+		}
     }
     
     @Inject(method = "loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V", at = @At("HEAD"))

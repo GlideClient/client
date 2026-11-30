@@ -33,40 +33,60 @@ public class HttpUtils {
     private static Gson gson = new Gson();
     
     public static JsonObject readJson(HttpURLConnection connection) {
-        return gson.fromJson(readResponse(connection), JsonObject.class);
+        if (connection == null) {
+            return null;
+        }
+        String response = readResponse(connection);
+        return response != null ? gson.fromJson(response, JsonObject.class) : null;
     }
 	
     public static JsonObject postJson(String url, Object request) {
     	
         HttpURLConnection connection = setupConnection(url, UserAgents.MOZILLA, 5000, false);
+        if (connection == null) {
+            return null;
+        }
         connection.setDoOutput(true);
         connection.addRequestProperty("Content-Type", ACCEPTED_RESPONSE);
         connection.addRequestProperty("Accept", ACCEPTED_RESPONSE);
 
         try {
             connection.setRequestMethod("POST");
-            connection.getOutputStream().write(gson.toJson(request).getBytes(StandardCharsets.UTF_8));
+            try (java.io.OutputStream os = connection.getOutputStream()) {
+                os.write(gson.toJson(request).getBytes(StandardCharsets.UTF_8));
+            }
         } catch (IOException e) {
         	GlideLogger.error("Failed to post json", e);
+        	return null;
         }
         
         return readJson(connection);
     }
 
     public static String readResponse(HttpURLConnection connection) {
+        if (connection == null) {
+            return "";
+        }
     	
         String redirection = connection.getHeaderField("Location");
         
         if (redirection != null) {
-        	return readResponse(setupConnection(redirection, UserAgents.MOZILLA, 5000, false));
+            HttpURLConnection redirected = setupConnection(redirection, UserAgents.MOZILLA, 5000, false);
+            return redirected != null ? readResponse(redirected) : "";
         }
 
         StringBuilder response = new StringBuilder();
         
-        try (BufferedReader br = new BufferedReader(new InputStreamReader(connection.getResponseCode() >= 400 ? connection.getErrorStream() : connection.getInputStream()))) {
-            String line;
-            while ((line = br.readLine()) != null) {
-                response.append(line).append('\n');
+        try {
+            InputStream stream = connection.getResponseCode() >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            if (stream == null) {
+                return "";
+            }
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    response.append(line).append('\n');
+                }
             }
         } catch (IOException e) {
         	GlideLogger.error("Failed to read response", e);
@@ -79,6 +99,9 @@ public class HttpUtils {
 		
         try {
             HttpURLConnection connection = setupConnection(url, userAgents, 5000, false);
+            if (connection == null) {
+                return null;
+            }
 
             if (headers != null) {
                 for (String header : headers.keySet()) {
@@ -87,8 +110,12 @@ public class HttpUtils {
             }
 
             InputStream is = connection.getResponseCode() != 200 ? connection.getErrorStream() : connection.getInputStream();
-            BufferedReader rd = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
-            return gson.fromJson(readResponse(rd), JsonObject.class);
+            if (is == null) {
+                return null;
+            }
+            try (BufferedReader rd = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                return gson.fromJson(readResponse(rd), JsonObject.class);
+            }
         } catch (IOException e) {
         	GlideLogger.error("Failed to read json", e);
         }
@@ -121,8 +148,12 @@ public class HttpUtils {
 	public static boolean downloadFile(String url, File outputFile, String userAgent, int timeout, boolean useCaches) {
 		
         url = url.replace(" ", "%20");
+        HttpURLConnection connection = setupConnection(url, userAgent, timeout, useCaches);
+        if (connection == null) {
+            return false;
+        }
         
-        try (FileOutputStream fileOut = new FileOutputStream(outputFile); BufferedInputStream in = new BufferedInputStream(setupConnection(url, userAgent, timeout, useCaches).getInputStream())) {
+        try (FileOutputStream fileOut = new FileOutputStream(outputFile); BufferedInputStream in = new BufferedInputStream(connection.getInputStream())) {
         	org.apache.commons.io.IOUtils.copy(in, fileOut);
         } catch (Exception e) {
             e.printStackTrace();

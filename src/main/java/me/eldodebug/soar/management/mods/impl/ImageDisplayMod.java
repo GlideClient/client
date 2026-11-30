@@ -3,19 +3,17 @@ package me.eldodebug.soar.management.mods.impl;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.Objects;
 
 import javax.imageio.ImageIO;
 
-import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.management.event.EventTarget;
 import me.eldodebug.soar.management.event.impl.EventNVG;
-import me.eldodebug.soar.management.event.impl.EventRender2D;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.HUDMod;
 import me.eldodebug.soar.management.mods.settings.impl.BooleanSetting;
 import me.eldodebug.soar.management.mods.settings.impl.ImageSetting;
 import me.eldodebug.soar.management.mods.settings.impl.NumberSetting;
-import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Icons;
 
 public class ImageDisplayMod extends HUDMod {
@@ -25,7 +23,9 @@ public class ImageDisplayMod extends HUDMod {
 	private BooleanSetting shadowSetting = new BooleanSetting(TranslateText.SHADOW, this, false);
 	private ImageSetting imageSetting = new ImageSetting(TranslateText.IMAGE, this);
 	
-	private BufferedImage image;
+	private volatile int imageWidth;
+	private volatile int imageHeight;
+	private volatile File loadedImage;
 	private File prevImage;
 	
 	public ImageDisplayMod() {
@@ -34,20 +34,32 @@ public class ImageDisplayMod extends HUDMod {
 
 	@EventTarget
 	public void onRender2D(EventNVG event) {
-		NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
-		if(imageSetting.getImage() != null && prevImage != imageSetting.getImage()) {
-			
-			prevImage = imageSetting.getImage();
-			
-			try {
-				image = ImageIO.read(imageSetting.getImage());
-			} catch (IOException e) {}
+		File currentImage = imageSetting.getImage();
+		if(currentImage != null && !Objects.equals(prevImage, currentImage)) {
+			prevImage = currentImage;
+			final File target = currentImage;
+			Thread loader = new Thread(() -> {
+				try {
+					BufferedImage decoded = ImageIO.read(target);
+					if(decoded != null && Objects.equals(prevImage, target)) {
+						imageWidth = decoded.getWidth();
+						imageHeight = decoded.getHeight();
+						loadedImage = target;
+					}
+				} catch (IOException e) {}
+			}, "Glide-ImageDisplay-Loader");
+			loader.setDaemon(true);
+			loader.start();
+		} else if(currentImage == null) {
+			prevImage = null;
+			loadedImage = null;
 		}
 		
-		if(image != null) {
+		File toDraw = loadedImage;
+		if(toDraw != null && imageWidth > 0 && imageHeight > 0) {
 			
-			int width = image.getWidth();
-			int height = image.getHeight();
+			int width = imageWidth;
+			int height = imageHeight;
 			
 			if(width > 500 || height > 500) {
 				
@@ -66,7 +78,7 @@ public class ImageDisplayMod extends HUDMod {
 				this.drawShadow(0, 0, width, height, radiusSetting.getValueFloat());
 			}
 			
-			this.drawRoundedImage(imageSetting.getImage(), 0, 0, width, height, radiusSetting.getValueFloat(), alphaSetting.getValueFloat());
+			this.drawRoundedImage(toDraw, 0, 0, width, height, radiusSetting.getValueFloat(), alphaSetting.getValueFloat());
 			
 			this.setWidth(width);
 			this.setHeight(height);

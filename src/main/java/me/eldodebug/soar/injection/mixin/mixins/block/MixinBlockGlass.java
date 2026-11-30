@@ -22,7 +22,9 @@ public class MixinBlockGlass extends Block {
     	
     	ClearGlassMod clearGlass = ClearGlassMod.getInstance();
     	
-    	return (!clearGlass.isToggled() || (clearGlass.isToggled() && !clearGlass.getNormalSetting().isToggled()) 
-    			&& super.shouldSideBeRendered(worldIn, pos, side));
+    	if(clearGlass != null && clearGlass.isToggled() && clearGlass.getNormalSetting().isToggled()) {
+    		return false;
+    	}
+    	return super.shouldSideBeRendered(worldIn, pos, side);
     }
 }

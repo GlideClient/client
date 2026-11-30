@@ -749,7 +749,6 @@ public class NanoVGManager {
         if (assetManager.loadImage(nvg, texture, width, height, flags)) {
             int image = assetManager.getImage(texture);
 
-            NanoVG.nvgImageSize(nvg, image, new int[]{(int) width}, new int[]{-(int) height});
             NVGPaint p = getAvailablePaint();
 
             NanoVG.nvgImagePattern(nvg, x, y, width, height, 0, image, alpha, p);
@@ -775,7 +774,6 @@ public class NanoVGManager {
 
             int image = assetManager.getImage(texture);
 
-            NanoVG.nvgImageSize(nvg, image, new int[]{(int) width}, new int[]{-(int) height});
             NVGPaint p = getAvailablePaint();
 
             NanoVG.nvgImagePattern(nvg, x, y, width, height, 0, image, alpha, p);
@@ -804,7 +802,6 @@ public class NanoVGManager {
 
             int image = assetManager.getImage(texture);
 
-            NanoVG.nvgImageSize(nvg, image, new int[]{(int) width}, new int[]{-(int) height});
             NVGPaint p = getAvailablePaint();
 
             float sizeMultiplier = 8;

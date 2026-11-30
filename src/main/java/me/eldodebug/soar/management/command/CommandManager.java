@@ -23,7 +23,7 @@ public class CommandManager {
 	@EventTarget
 	public void onSendChat(EventSendChat event) {
 		
-		if(event.getMessage().startsWith(".soarcmd")) {
+		if(event.getMessage().startsWith(".soarcmd") || event.getMessage().startsWith(".glidecmd")) {
 			
 			event.setCancelled(true);
 			
@@ -32,7 +32,11 @@ public class CommandManager {
 			if(args.length > 1) {
 				for(Command c : commands) {
 					if(args[1].equals(c.getPrefix())) {
-						c.onCommand(event.getMessage().replace(".soarcmd ", "").replace(args[1] + " ", ""));
+						if (event.getMessage().startsWith(".soarcmd")) {
+							c.onCommand(event.getMessage().replace(".soarcmd ", "").replace(args[1] + " ", ""));
+						} else if (event.getMessage().startsWith(".glidecmd")) {
+							c.onCommand(event.getMessage().replace(".glidecmd ", "").replace(args[1] + " ", ""));
+						}
 					}
 				}
 			}

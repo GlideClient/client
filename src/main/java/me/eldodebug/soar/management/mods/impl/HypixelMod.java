@@ -122,6 +122,8 @@ public class HypixelMod extends Mod {
 		}
 	}
 
+	private static final Pattern ANTI_L_PATTERN = Pattern.compile(".*\\b[Ll]+\\b.*");
+
 	@EventTarget
 	public void onReceivePacket(EventReceivePacket event) {
 		if(!ServerUtils.isHypixel()) {
@@ -144,8 +146,7 @@ public class HypixelMod extends Mod {
 			String chatMessage = chatPacket.getChatComponent().getUnformattedText();
 
 			if (antiLSetting.isToggled()) {
-				Pattern regex = Pattern.compile(".*\\b[Ll]+\\b.*");
-				Matcher matcher = regex.matcher(chatMessage);
+				Matcher matcher = ANTI_L_PATTERN.matcher(chatMessage);
 
 				event.setCancelled(matcher.find());
 			}

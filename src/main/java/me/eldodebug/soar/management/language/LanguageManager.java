@@ -25,10 +25,11 @@ public class LanguageManager {
 			
 			while((s = reader.readLine()) != null) {
 				
-				if(!s.equals("") && !s.startsWith("#")) {
-					String[] args = s.split("=");
-					
-					map.put(args[0], args[1]);
+				if(!s.isEmpty() && !s.startsWith("#")) {
+					String[] args = s.split("=", 2);
+					if(args.length == 2) {
+						map.put(args[0], args[1]);
+					}
 				}
 			}
 			

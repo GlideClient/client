@@ -25,7 +25,6 @@ public class SkinUtils {
     
     private static NativeImage getTexture(ResourceLocation resource) {
     	
-        NativeImage skin = new NativeImage(64, 64, false);
         TextureManager textureManager = Minecraft.getMinecraft().getTextureManager();
         ITextureObject abstractTexture = textureManager.getTexture(resource);
         
@@ -33,6 +32,7 @@ public class SkinUtils {
         	return null;
         }
         
+        NativeImage skin = new NativeImage(64, 64, false);
         GlStateManager.bindTexture(abstractTexture.getGlTextureId());
         skin.downloadTexture(0, false);
         return skin;
@@ -50,22 +50,25 @@ public class SkinUtils {
         	return false;
         }
         
-        CustomizableModelPart[] layers = new CustomizableModelPart[5];
-        layers[0] = SolidPixelWrapper.wrapBox(skin, 4, 12, 4, 0, 48, true, 0f);
-        layers[1] = SolidPixelWrapper.wrapBox(skin, 4, 12, 4, 0, 32, true, 0f);
-        
-        if(thinArms) {
-            layers[2] = SolidPixelWrapper.wrapBox(skin, 3, 12, 4, 48, 48, true, -2.5f);
-            layers[3] = SolidPixelWrapper.wrapBox(skin, 3, 12, 4, 40, 32, true, -2.5f);
-        } else {
-            layers[2] = SolidPixelWrapper.wrapBox(skin, 4, 12, 4, 48, 48, true, -2.5f);
-            layers[3] = SolidPixelWrapper.wrapBox(skin, 4, 12, 4, 40, 32, true, -2.5f);
+        try {
+            CustomizableModelPart[] layers = new CustomizableModelPart[5];
+            layers[0] = SolidPixelWrapper.wrapBox(skin, 4, 12, 4, 0, 48, true, 0f);
+            layers[1] = SolidPixelWrapper.wrapBox(skin, 4, 12, 4, 0, 32, true, 0f);
+            
+            if(thinArms) {
+                layers[2] = SolidPixelWrapper.wrapBox(skin, 3, 12, 4, 48, 48, true, -2.5f);
+                layers[3] = SolidPixelWrapper.wrapBox(skin, 3, 12, 4, 40, 32, true, -2.5f);
+            } else {
+                layers[2] = SolidPixelWrapper.wrapBox(skin, 4, 12, 4, 48, 48, true, -2.5f);
+                layers[3] = SolidPixelWrapper.wrapBox(skin, 4, 12, 4, 40, 32, true, -2.5f);
+            }
+            
+            layers[4] = SolidPixelWrapper.wrapBox(skin, 8, 12, 4, 16, 32, true, -0.8f);
+            settings.setupSkinLayers(layers);
+            settings.setupHeadLayers(SolidPixelWrapper.wrapBox(skin, 8, 8, 8, 32, 0, false, 0.6f));
+        } finally {
+            skin.close();
         }
-        
-        layers[4] = SolidPixelWrapper.wrapBox(skin, 8, 12, 4, 16, 32, true, -0.8f);
-        settings.setupSkinLayers(layers);
-        settings.setupHeadLayers(SolidPixelWrapper.wrapBox(skin, 8, 8, 8, 32, 0, false, 0.6f));
-        skin.close();
         
         return true;
     }

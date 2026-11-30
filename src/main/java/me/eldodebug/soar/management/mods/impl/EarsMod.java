@@ -11,6 +11,9 @@ import net.minecraft.util.ResourceLocation;
 
 public class EarsMod extends Mod {
 
+	private static final ResourceLocation LEFT_EAR_TEXTURE = new ResourceLocation("soar/cosmetics/ears/blackcatleft.png");
+	private static final ResourceLocation RIGHT_EAR_TEXTURE = new ResourceLocation("soar/cosmetics/ears/blackcatright.png");
+
 	private static EarsMod instance;
 
 	public EarsMod() {
@@ -21,7 +24,7 @@ public class EarsMod extends Mod {
 
 
 	public static void drawLeft(AbstractClientPlayer entitylivingbaseIn, float partialTicks, RenderPlayer playerRenderer) {
-		playerRenderer.bindTexture(new ResourceLocation("soar/cosmetics/ears/blackcatleft.png"));
+		playerRenderer.bindTexture(LEFT_EAR_TEXTURE);
 		int i = 0;
 		float f = entitylivingbaseIn.prevRotationYaw + (entitylivingbaseIn.rotationYaw - entitylivingbaseIn.prevRotationYaw) * partialTicks - (entitylivingbaseIn.prevRenderYawOffset + (entitylivingbaseIn.renderYawOffset - entitylivingbaseIn.prevRenderYawOffset) * partialTicks);
 		float f1 = entitylivingbaseIn.prevRotationPitch + (entitylivingbaseIn.rotationPitch - entitylivingbaseIn.prevRotationPitch) * partialTicks;
@@ -38,7 +41,7 @@ public class EarsMod extends Mod {
 	}
 
 	public static void drawRight(AbstractClientPlayer entitylivingbaseIn, float pt, RenderPlayer playerRenderer) {
-		playerRenderer.bindTexture(new ResourceLocation("soar/cosmetics/ears/blackcatright.png"));
+		playerRenderer.bindTexture(RIGHT_EAR_TEXTURE);
 		int i = 1;
 		float f = entitylivingbaseIn.prevRotationYaw + (entitylivingbaseIn.rotationYaw - entitylivingbaseIn.prevRotationYaw) * pt - (entitylivingbaseIn.prevRenderYawOffset + (entitylivingbaseIn.renderYawOffset - entitylivingbaseIn.prevRenderYawOffset) * pt);
 		float f1 = entitylivingbaseIn.prevRotationPitch + (entitylivingbaseIn.rotationPitch - entitylivingbaseIn.prevRotationPitch) * pt;

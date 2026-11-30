@@ -29,9 +29,11 @@ public class MixinRenderGlobal implements IMixinRenderGlobal {
         return EnumFacings.FACINGS;
     }
     
-    @Inject(method = "getVisibleFacings", at = @At(value = "NEW", target = "Lnet/minecraft/client/renderer/chunk/VisGraph;<init>()V", shift = At.Shift.AFTER, remap = false), locals = LocalCapture.CAPTURE_FAILSOFT)
-    private void setLimitScan(CallbackInfoReturnable<Set<EnumFacing>> cir, VisGraph visgraph) {
+    @Redirect(method = "getVisibleFacings", at = @At(value = "NEW", target = "net/minecraft/client/renderer/chunk/VisGraph"))
+    private VisGraph setLimitScan() {
+        VisGraph visgraph = new VisGraph();
         ((IMixinVisGraph) visgraph).setLimitScan(true);
+        return visgraph;
     }
     
 	@Override

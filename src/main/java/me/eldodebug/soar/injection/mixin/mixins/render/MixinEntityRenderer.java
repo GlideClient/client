@@ -27,6 +27,7 @@ import me.eldodebug.soar.management.mods.impl.MinimalViewBobbingMod;
 import me.eldodebug.soar.management.mods.impl.MoBendsMod;
 import me.eldodebug.soar.management.mods.impl.AnimationsMod;
 import me.eldodebug.soar.management.mods.impl.WeatherChangerMod;
+import me.eldodebug.soar.management.mods.impl.asyncscreenshot.AsyncScreenshots;
 import me.eldodebug.soar.management.mods.settings.impl.ComboSetting;
 import me.eldodebug.soar.management.mods.settings.impl.combo.Option;
 import net.minecraft.block.material.Material;
@@ -98,6 +99,11 @@ public abstract class MixinEntityRenderer {
 	@Inject(method = "updateCameraAndRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiScreen;drawScreen(IIF)V", shift = At.Shift.AFTER))
 	public void renderingAfter(float partialTicks, long nanoTime, CallbackInfo ci) {
 		MoBendsMod.getInstance().setRenderingGuiScreen(false);
+	}
+
+	@Inject(method = "updateCameraAndRender", at = @At("RETURN"))
+	public void postUpdateCameraAndRender(float partialTicks, long nanoTime, CallbackInfo ci) {
+		AsyncScreenshots.capturePendingScreenshot(mc);
 	}
 	
     @Inject(method = "renderWorldPass", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderGlobal;renderEntities(Lnet/minecraft/entity/Entity;Lnet/minecraft/client/renderer/culling/ICamera;F)V"))

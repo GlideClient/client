@@ -17,6 +17,7 @@ public class RearviewCamera {
 
     private Minecraft mc = Minecraft.getMinecraft();
 
+    private final IntBuffer viewportBuffer = BufferUtils.createIntBuffer(16);
     private int mirrorFBO;
     private int mirrorTex;
     private int mirrorDepth;
@@ -64,7 +65,7 @@ public class RearviewCamera {
         boolean depthWasEnabled = GL11.glGetBoolean(GL11.GL_DEPTH_TEST);
         boolean lightingWasEnabled = GL11.glGetBoolean(GL11.GL_LIGHTING);
         int prevFBO = GL11.glGetInteger(ARBFramebufferObject.GL_DRAW_FRAMEBUFFER_BINDING);
-        IntBuffer viewportBuffer = BufferUtils.createIntBuffer(16);
+        viewportBuffer.clear();
         GL11.glGetInteger(GL11.GL_VIEWPORT, viewportBuffer);
 
         if (!this.firstUpdate) {
@@ -186,5 +187,21 @@ public class RearviewCamera {
 
     public void setLockCamera(boolean lockCamera) {
         this.lockCamera = lockCamera;
+    }
+
+    public void dispose() {
+        if (mirrorFBO != 0) {
+            ARBFramebufferObject.glDeleteFramebuffers(mirrorFBO);
+            mirrorFBO = 0;
+        }
+        if (mirrorTex != 0) {
+            GL11.glDeleteTextures(mirrorTex);
+            mirrorTex = 0;
+        }
+        if (mirrorDepth != 0) {
+            GL11.glDeleteTextures(mirrorDepth);
+            mirrorDepth = 0;
+        }
+        mirrorRenderGlobal = null;
     }
 }

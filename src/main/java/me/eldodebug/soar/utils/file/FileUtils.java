@@ -7,11 +7,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
+import java.nio.ByteBuffer;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import javax.swing.JFileChooser;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 import net.minecraft.util.Util;
 import org.apache.http.HttpEntity;
@@ -21,9 +21,11 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
 
 import me.eldodebug.soar.logger.GlideLogger;
-import me.eldodebug.soar.utils.file.filter.PngFileFilter;
 import me.eldodebug.soar.utils.file.filter.SoundFileFilter;
 import org.lwjgl.Sys;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
+import org.lwjgl3.PointerBuffer;
 
 public class FileUtils {
 
@@ -112,21 +114,31 @@ public class FileUtils {
 //	}
 
     public static File selectImageFile() {
-        JFileChooser fileChooser = new JFileChooser();
+        String path = null;
 
-        FileNameExtensionFilter filter = new FileNameExtensionFilter(
-                "Image Files (*.png, *.jpg, *.jpeg)", "png", "jpg", "jpeg");
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            PointerBuffer filters = stack.mallocPointer(3);
+            filters.put(stack.UTF8("*.png"));
+            filters.put(stack.UTF8("*.jpg"));
+            filters.put(stack.UTF8("*.jpeg"));
+            filters.flip();
 
-        fileChooser.setFileFilter(filter);
-        fileChooser.setAcceptAllFileFilterUsed(false);
+            ByteBuffer title = stack.UTF8("Select Image");
+            ByteBuffer defaultPath = stack.UTF8("");
+            ByteBuffer description = stack.UTF8("Image Files (*.png, *.jpg, *.jpeg)");
 
-        int result = fileChooser.showOpenDialog(null);
-
-        if(result == JFileChooser.APPROVE_OPTION) {
-            return fileChooser.getSelectedFile();
+            path = TinyFileDialogs.tinyfd_openFileDialog(
+                    title,
+                    defaultPath,
+                    filters,
+                    description,
+                    false
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
         }
 
-        return null;
+        return path != null ? new File(path) : null;
     }
 	
 	public static File selectSoundFile() {
