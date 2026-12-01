@@ -16,10 +16,7 @@ import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.management.file.FileManager;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
-import me.eldodebug.soar.management.profile.mainmenu.impl.Background;
-import me.eldodebug.soar.management.profile.mainmenu.impl.CustomBackground;
-import me.eldodebug.soar.management.profile.mainmenu.impl.DefaultBackground;
-import me.eldodebug.soar.management.profile.mainmenu.impl.PanoramaBackground;
+import me.eldodebug.soar.management.profile.mainmenu.impl.*;
 import me.eldodebug.soar.utils.JsonUtils;
 import me.eldodebug.soar.utils.file.FileUtils;
 import net.minecraft.util.ResourceLocation;
@@ -65,7 +62,9 @@ public class BackgroundManager {
 					}else {
 						addCustomBackground(f);
 					}
-				}
+				} else if (ext.equals("glsl")) {
+                    addShaderBackground(f);
+                }
 			}
 		}
 		
@@ -169,7 +168,15 @@ public class BackgroundManager {
 		
 		backgrounds.add(index, new CustomBackground(maxId + 1, image.getName().replace(".png", ""), image));
 	}
-	
+
+	public void addShaderBackground(File file) {
+
+		int maxId = getMaxId();
+		int index = backgrounds.indexOf(getBackgroundById(999));
+
+		backgrounds.add(index, new ShaderBackground(maxId + 1, file.getName().replace(".glsl", ""), file));
+	}
+
 	public void removeCustomBackground(CustomBackground cusBackground) {
 		
 		NanoVGManager nvg = Glide.getInstance().getNanoVGManager();

@@ -7,10 +7,7 @@ import me.eldodebug.soar.management.nanovg.NanoVGManager;
 import me.eldodebug.soar.management.nanovg.font.Fonts;
 import me.eldodebug.soar.management.nanovg.font.Icons;
 import me.eldodebug.soar.management.profile.mainmenu.BackgroundManager;
-import me.eldodebug.soar.management.profile.mainmenu.impl.Background;
-import me.eldodebug.soar.management.profile.mainmenu.impl.CustomBackground;
-import me.eldodebug.soar.management.profile.mainmenu.impl.DefaultBackground;
-import me.eldodebug.soar.management.profile.mainmenu.impl.PanoramaBackground;
+import me.eldodebug.soar.management.profile.mainmenu.impl.*;
 import me.eldodebug.soar.types.Color;
 import me.eldodebug.soar.utils.mouse.MouseUtils;
 import net.minecraft.util.ResourceLocation;
@@ -50,6 +47,10 @@ public class ElementBackgroundCard extends WidgetButtonBase {
             this.title = bg.getName();
             this.imgFile = ((CustomBackground) bg).getImage();
             this.img = null;
+        } else if (bg instanceof ShaderBackground) {
+            this.title = bg.getName();
+            this.imgFile = ((ShaderBackground) bg).getThumbnail();
+            this.img = null;
         } else {
             this.imgFile = null;
             if (bg instanceof DefaultBackground) {
@@ -78,6 +79,9 @@ public class ElementBackgroundCard extends WidgetButtonBase {
         COLOR.setAlpha(0.3f + hoverAnimation.getLinearValue() * 0.2f);
 
         renderer.drawShadow(getX(), getY(), getWidth(), getHeight(), 4.5F);
+        Blur.drawBlurRounded(getX(), getY(), getWidth(), getHeight(), 4.5F);
+        renderer.drawRoundedRect(getX(), getY(), getWidth(), getHeight(), 4.5F, 0x80000000);
+
         if (img != null){
             renderer.drawRoundedImage(img, getX(), getY(), getWidth(), getHeight(), 4.5F);
         } else if (imgFile != null) {

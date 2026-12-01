@@ -15,11 +15,13 @@ import me.eldodebug.soar.management.profile.mainmenu.impl.Background;
 import me.eldodebug.soar.management.profile.mainmenu.impl.CustomBackground;
 import me.eldodebug.soar.management.profile.mainmenu.impl.DefaultBackground;
 import me.eldodebug.soar.management.profile.mainmenu.impl.PanoramaBackground;
+import me.eldodebug.soar.management.profile.mainmenu.impl.ShaderBackground;
 import me.eldodebug.soar.utils.Multithreading;
 import me.eldodebug.soar.utils.file.FileUtils;
 import me.eldodebug.soar.utils.mouse.Scroll;
 import me.eldodebug.soar.utils.render.GridUtils;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.Minecraft;
 
 import org.lwjgl3.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
@@ -54,6 +56,7 @@ public class BackgroundSelector extends GlideScreen {
 
     public ArrayList<ElementBackgroundCard> cardDefault = new ArrayList<>();
     public ArrayList<ElementBackgroundCard> cardCustom = new ArrayList<>();
+    public ArrayList<ElementBackgroundCard> cardShaders = new ArrayList<>();
     public ArrayList<ElementBackgroundCard> cardPanorama = new ArrayList<>();
 
 	public BackgroundSelector(MenuManager parent) {
@@ -90,6 +93,15 @@ public class BackgroundSelector extends GlideScreen {
                 }
             } else if (bg instanceof PanoramaBackground){
                 cardPanorama.add(
+                        new ElementBackgroundCard(
+                                bg, bm,
+                                0, 0,
+                                cardWidthDefault, cardheightdefault,
+                                () -> bm.setCurrentBackground(bg)
+                        )
+                );
+            } else if (bg instanceof ShaderBackground) {
+                cardShaders.add(
                         new ElementBackgroundCard(
                                 bg, bm,
                                 0, 0,
@@ -153,6 +165,17 @@ public class BackgroundSelector extends GlideScreen {
         }
         offY += GridUtils.getGridHeight(cardPanorama.size(), columns, cardHeight, padding) + padding;
 
+        nvg.drawTextWithShadow("GLSL Shaders", startX, offY, 0xFFFFFFFF, 5, 14, Fonts.MEDIUM);
+        offY += 20;
+        index = 0;
+        for (ElementBackgroundCard ec: cardShaders){
+            ec.setPosition(startX + GridUtils.getGridX(index, columns, cardWidth, padding), offY + GridUtils.getGridY(index, columns, cardHeight, padding));
+            ec.setSize(cardWidth, cardHeight);
+            ec.render(nvg, mouseX, mouseY);
+            index++;
+        }
+        offY += GridUtils.getGridHeight(cardShaders.size(), columns, cardHeight, padding) + padding;
+
         nvg.drawTextWithShadow("Custom", startX, offY, 0xFFFFFFFF, 5, 14, Fonts.MEDIUM);
         offY += 20;
         index = 0;
@@ -172,6 +195,7 @@ public class BackgroundSelector extends GlideScreen {
     public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
         new ArrayList<>(cardDefault).forEach(ec -> ec.mouseClicked(mouseX, mouseY, mouseButton));
         new ArrayList<>(cardPanorama).forEach(ec -> ec.mouseClicked(mouseX, mouseY, mouseButton));
+        new ArrayList<>(cardShaders).forEach(ec -> ec.mouseClicked(mouseX, mouseY, mouseButton));
         new ArrayList<>(cardCustom).forEach(ec -> ec.mouseClicked(mouseX, mouseY, mouseButton));
     }
 
@@ -179,6 +203,7 @@ public class BackgroundSelector extends GlideScreen {
     public void mouseReleased(int mouseX, int mouseY, int mouseButton) {
         new ArrayList<>(cardDefault).forEach(ec -> ec.mouseReleased(mouseX, mouseY, mouseButton));
         new ArrayList<>(cardPanorama).forEach(ec -> ec.mouseReleased(mouseX, mouseY, mouseButton));
+        new ArrayList<>(cardShaders).forEach(ec -> ec.mouseReleased(mouseX, mouseY, mouseButton));
         new ArrayList<>(cardCustom).forEach(ec -> ec.mouseReleased(mouseX, mouseY, mouseButton));
     }
 
@@ -231,6 +256,44 @@ public class BackgroundSelector extends GlideScreen {
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
+            } else if (ext.equals("glsl")) {
+                try {
+                    File destFile = new File(bgCacheDir, file.getName()).getCanonicalFile();
+                    if (!file.getCanonicalFile().equals(destFile)) {
+                        FileUtils.copyFile(file, destFile);
+                    }
+
+                    Minecraft.getMinecraft().addScheduledTask(() -> {
+                        for (Background background : bm.getBackgrounds()) {
+                            if (background instanceof ShaderBackground
+                                    && ((ShaderBackground) background).getImage().getAbsoluteFile().equals(destFile.getAbsoluteFile())) {
+                                return;
+                            }
+                        }
+
+                        bm.addShaderBackground(destFile);
+                        ShaderBackground addedBackground = null;
+                        for (Background background : bm.getBackgrounds()) {
+                            if (background instanceof ShaderBackground
+                                    && ((ShaderBackground) background).getImage().getAbsoluteFile().equals(destFile.getAbsoluteFile())) {
+                                addedBackground = (ShaderBackground) background;
+                                break;
+                            }
+                        }
+                        if (addedBackground == null) return;
+
+                        ShaderBackground selectedBackground = addedBackground;
+                        ElementBackgroundCard newCard = new ElementBackgroundCard(
+                                selectedBackground, bm,
+                                0, 0,
+                                cardWidthDefault, cardheightdefault,
+                                () -> bm.setCurrentBackground(selectedBackground)
+                        );
+                        cardShaders.add(newCard);
+                    });
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
             }
         });
     }
@@ -262,15 +325,16 @@ public class BackgroundSelector extends GlideScreen {
         String path = null;
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
-            PointerBuffer filters = stack.mallocPointer(3);
+            PointerBuffer filters = stack.mallocPointer(4);
             filters.put(stack.UTF8("*.png"));
             filters.put(stack.UTF8("*.jpg"));
             filters.put(stack.UTF8("*.jpeg"));
+            filters.put(stack.UTF8("*.glsl"));
             filters.flip();
 
-            ByteBuffer title = stack.UTF8("Select Wallpaper Image");
+            ByteBuffer title = stack.UTF8("Select Background");
             ByteBuffer defaultPath = stack.UTF8("");
-            ByteBuffer description = stack.UTF8("Image Files (*.png, *.jpg, *.jpeg)");
+            ByteBuffer description = stack.UTF8("Background Files (*.png, *.jpg, *.jpeg, *.glsl)");
 
             path = TinyFileDialogs.tinyfd_openFileDialog(
                     title,

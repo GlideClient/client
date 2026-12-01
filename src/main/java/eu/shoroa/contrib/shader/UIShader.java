@@ -13,12 +13,13 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
+import java.nio.file.Files;
 import java.util.ArrayList;
 
 public final class UIShader {
@@ -61,7 +62,14 @@ public final class UIShader {
 
     private int createShader(String src, int type) throws IOException {
         int id = GL20.glCreateShader(type);
-        GL20.glShaderSource(id, readStream(Minecraft.getMinecraft().getResourceManager().getResource(new ResourceLocation(src)).getInputStream()));
+        InputStream stream;
+        if (src.startsWith("file://")) {
+            stream = Files.newInputStream(new File(src.substring(7)).toPath());
+        } else {
+            stream = Minecraft.getMinecraft().getResourceManager().getResource(new ResourceLocation(src)).getInputStream();
+        }
+
+        GL20.glShaderSource(id, readStream(stream));
         GL20.glCompileShader(id);
 
         if (GL20.glGetShaderi(id, GL20.GL_COMPILE_STATUS) == GL11.GL_FALSE) {
@@ -73,7 +81,7 @@ public final class UIShader {
 
     private ByteBuffer readStream(InputStream is) throws IOException {
         // Java 8 doesn't have InputStream.readAllBytes(), so read into a ByteArrayOutputStream
-        try (InputStream in = is; java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream()) {
+        try (InputStream in = is; ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             byte[] buf = new byte[8192];
             int read;
             while ((read = in.read(buf, 0, buf.length)) != -1) {
