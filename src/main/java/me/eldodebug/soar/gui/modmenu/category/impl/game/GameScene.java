@@ -42,6 +42,10 @@ public class GameScene {
 	
 	public String getDescription() {return description;}
 	
+	public GamesCategory getParent() {
+		return parent;
+	}
+
 	public int getX() {
 		return parent.getSceneX();
 	}

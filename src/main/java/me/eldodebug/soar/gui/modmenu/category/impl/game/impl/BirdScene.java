@@ -1,198 +1,215 @@
 package me.eldodebug.soar.gui.modmenu.category.impl.game.impl;
 
+import org.lwjgl.input.Keyboard;
+
 import me.eldodebug.soar.Glide;
 import me.eldodebug.soar.gui.modmenu.category.impl.GamesCategory;
 import me.eldodebug.soar.gui.modmenu.category.impl.game.GameScene;
-import me.eldodebug.soar.management.color.AccentColor;
-import me.eldodebug.soar.management.color.ColorManager;
-import me.eldodebug.soar.management.color.palette.ColorPalette;
+import me.eldodebug.soar.gui.modmenu.category.impl.game.impl.bird.BirdOverlays;
+import me.eldodebug.soar.gui.modmenu.category.impl.game.impl.bird.BirdPlayer;
+import me.eldodebug.soar.gui.modmenu.category.impl.game.impl.bird.BirdSkin;
+import me.eldodebug.soar.gui.modmenu.category.impl.game.impl.bird.PipeManager;
 import me.eldodebug.soar.management.color.palette.ColorType;
 import me.eldodebug.soar.management.nanovg.NanoVGManager;
-import me.eldodebug.soar.management.nanovg.font.Fonts;
 import me.eldodebug.soar.management.nanovg.font.LegacyIcon;
-import org.lwjgl.input.Keyboard;
-
-import java.awt.*;
-import java.util.Random;
+import me.eldodebug.soar.utils.mouse.MouseUtils;
 
 public class BirdScene extends GameScene {
 
-	private static float deltaTime;
+	private static final float MAX_DELTA_TIME = 0.05F;
+	private static final float GROUND_HEIGHT = 16.0F;
+	private static final float GROUND_TILE_WIDTH = 64.0F;
+	private static final long RESTART_COOLDOWN_MS = 400L;
 
-	// game stuff
-	private int x, y, width, height, score = 0;
-	private boolean gameStarted = false, shouldStart = false;
-	private float gravity = 300F;
+	private final BirdPlayer player = new BirdPlayer();
+	private final PipeManager pipes = new PipeManager();
+	private final BirdOverlays overlays = new BirdOverlays();
 
+	private BirdSkin currentSkin = BirdSkin.DEFAULT;
 
-	// pipe stuff
-	private final int pipeHoleHeight = 80, pipeWidth = 30;
-	private float pipeOneX, pipeTwoX, pipeOneYGap, pipeTwoYGap, pipeSpeed;
-
-	// player stuff
-	private float playerWidth = 15, playerTargetYPosition = 0, playerActualYPosition = 0, playerX;
-	private boolean inPipeOne = false, inPipeTwo = false, isPlayerDead = false;
-
-	long deathTime = 0L;
-
-	private static final Random random = new Random();
+	private int posX, posY, width, height;
+	private int score, bestScore, prevBest;
+	private boolean isNewBest, isStarted, isDead;
+	private long deathTime, lastFrameNanos;
+	private float groundOffset;
 
 	public BirdScene(GamesCategory parent) {
-		super(parent, "Flappy Glide", "A terrible clone of the game Flappy Bird", LegacyIcon.PLAY);
+		super(parent, "Flappy Glide", "A classic, ruined by breadcat </3", LegacyIcon.PLAY);
+	}
+
+	public BirdSkin getSkin() {
+		return currentSkin;
+	}
+
+	public void setSkin(BirdSkin skin) {
+		if (skin != null) {
+			currentSkin = skin;
+		}
 	}
 
 	@Override
 	public void initGui() {
-		x = this.getX();
-		y = this.getY();
+		updateBounds();
+		lastFrameNanos = System.nanoTime();
+		if (!isStarted && !isDead) {
+			player.resetIdle(posX, width, height - GROUND_HEIGHT);
+		}
+	}
+
+	private void updateBounds() {
+		posX = this.getX();
+		posY = this.getY();
 		width = this.getWidth();
 		height = this.getHeight();
 	}
-	
+
+	private float nextDeltaTime() {
+		long now = System.nanoTime();
+		if (lastFrameNanos == 0L) {
+			lastFrameNanos = now;
+			return 0.0F;
+		}
+		float dt = (now - lastFrameNanos) / 1_000_000_000.0F;
+		lastFrameNanos = now;
+		return Math.max(0.0F, Math.min(dt, MAX_DELTA_TIME));
+	}
+
 	@Override
 	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-		DeltaTime.getInstance().update(); // bad practice
-		Glide instance = Glide.getInstance();
-		NanoVGManager nvg = instance.getNanoVGManager();
-		ColorManager colorManager = instance.getColorManager();
-		ColorPalette palette = colorManager.getPalette();
-		AccentColor currentColor = colorManager.getCurrentColor();
-		deltaTime = DeltaTime.getInstance().getDeltaTime();
+		updateBounds();
+		float dt = nextDeltaTime();
+
+		NanoVGManager nvg = Glide.getInstance().getNanoVGManager();
+
+		onUpdate(dt);
 
 		nvg.save();
-		nvg.scissor(x, y, width, height);
-		drawBackground(nvg, palette);
-		if(gameStarted){
-			nvg.drawText(score + "", x + 10, y + 10, currentColor.getColor1(), 8, Fonts.MEDIUM);
-			drawPlayer(nvg, currentColor);
-			drawPipes(nvg);
-			if (!isPlayerDead) { detectCollisions(); }
+		nvg.scissor(posX, posY, width, height);
+		nvg.drawImage(currentSkin.background, posX, posY, width, height);
+
+		if (isStarted || isDead) {
+			pipes.renderPipes(nvg, posX, posY, width, posY + height - GROUND_HEIGHT, currentSkin);
+			renderGround(nvg);
+			player.renderBird(nvg, posY, currentSkin);
+			if (isStarted) {
+				overlays.renderHud(nvg, posX, posY, width, score, prevBest);
+			}
 		} else {
-			if(isPlayerDead) {
-				nvg.drawCenteredText("You Died!", x + (width/2), y +(height/2) - 14, new Color(255, 31, 57), 15, Fonts.SEMIBOLD);
-				nvg.drawCenteredText("Your score is " + score, x + (width/2), y +(height/2), palette.getFontColor(ColorType.DARK), 8, Fonts.MEDIUM);
-				if (System.currentTimeMillis() - deathTime >= 400) {
-					nvg.drawCenteredText("Press SPACE or CLICK to start!", x + (width/2), y +(height) - 16, palette.getFontColor(ColorType.DARK), 8, Fonts.MEDIUM);
-				}
-				if (shouldStart) {
-					startGame();
-				}
-			} else {
-				nvg.drawCenteredText("Welcome to Bird!", x + (width/2), y +(height/2) - 14, palette.getFontColor(ColorType.NORMAL), 15, Fonts.SEMIBOLD);
-				nvg.drawCenteredText("Press SPACE or CLICK to start!", x + (width/2), y +(height/2), palette.getFontColor(ColorType.DARK), 8, Fonts.MEDIUM);
-				if (shouldStart) {
-					startGame();
-				}
+			renderGround(nvg);
+			player.updateIdle(posX, width, height - GROUND_HEIGHT, dt);
+			player.renderBird(nvg, posY, currentSkin);
+		}
+
+		if (isDead) {
+			overlays.renderDeathFlash(nvg, posX, posY, width, height, deathTime);
+			overlays.renderDeathOverlay(nvg, posX, posY, width, height, GROUND_HEIGHT, score, bestScore, isNewBest, (System.currentTimeMillis() - deathTime >= RESTART_COOLDOWN_MS), mouseX, mouseY, currentSkin);
+		} else {
+			overlays.updateStartOverlay(isStarted, dt);
+			if (overlays.isStartVisible()) {
+				overlays.renderStartOverlay(nvg, posX, posY, width, height, GROUND_HEIGHT, currentSkin);
 			}
 		}
+
 		nvg.restore();
-		nvg.drawOutlineRoundedRect(x, y, width, height, 10, 8, palette.getBackgroundColor(ColorType.NORMAL));
+		nvg.drawOutlineRoundedRect(posX, posY, width, height, 10, 8, Glide.getInstance().getColorManager().getPalette().getBackgroundColor(ColorType.NORMAL));
 	}
 
-	
+	private void onUpdate(float dt) {
+		if (!isStarted) {
+			if (!isDead) {
+				groundOffset = (groundOffset + PipeManager.BASE_SPEED * 0.5F * dt) % GROUND_TILE_WIDTH;
+			}
+			return;
+		}
+
+		float playableH = height - GROUND_HEIGHT;
+		pipes.onUpdate(posX, width, playableH, score, dt);
+		groundOffset = (groundOffset + pipes.moveSpeed * dt) % GROUND_TILE_WIDTH;
+
+		if (player.onUpdate(playableH, dt)) {
+			onDeath();
+			return;
+		}
+
+		int gained = pipes.collectPoints(player);
+		if (gained > 0) {
+			score += gained;
+			if (score > bestScore) {
+				bestScore = score;
+				isNewBest = true;
+			}
+		}
+
+		if (pipes.checkCollision(player, posY)) {
+			onDeath();
+		}
+	}
+
+	private void renderGround(NanoVGManager nvg) {
+		for (float gx = posX - groundOffset; gx < posX + width + GROUND_TILE_WIDTH; gx += GROUND_TILE_WIDTH) {
+			nvg.drawImage(currentSkin.ground, gx, posY + height - GROUND_HEIGHT, GROUND_TILE_WIDTH, GROUND_HEIGHT);
+		}
+	}
+
 	@Override
 	public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-		jump();
+		if (mouseButton != 0) {
+			return;
+		}
+		if (isDead) {
+			if (overlays.isPlayHovered(mouseX, mouseY)) {
+				onFlap();
+			} else if (overlays.isExitHovered(mouseX, mouseY)) {
+				isDead = false;
+				isStarted = false;
+				overlays.resetStartOverlay();
+				getParent().exitCurrentScene();
+			}
+			return;
+		}
+		if (MouseUtils.isInside(mouseX, mouseY, posX, posY, width, height)) {
+			onFlap();
+		}
 	}
 
+	@Override
 	public void keyTyped(char typedChar, int keyCode) {
-		switch(keyCode){
-			case 1: ; break; // exit
+		switch (keyCode) {
 			case Keyboard.KEY_SPACE:
 			case Keyboard.KEY_UP:
 			case Keyboard.KEY_W:
 			case Keyboard.KEY_RETURN:
-				jump();
+				onFlap();
 				break;
 		}
 	}
 
-	/*
-	 * used to get the height of the top pipe for spawning it
-	 */
-	public float getNewPipeHeight() {
-		float pipeRandomPercent = (random.nextFloat() * 95 - ((pipeHoleHeight*100F)/height));
-		return Math.max(10, (pipeRandomPercent/100)*height);
-	}
-
-	private void die(){
+	private void onDeath() {
 		deathTime = System.currentTimeMillis();
-		isPlayerDead = true;
-		gameStarted = false;
+		isDead = true;
+		isStarted = false;
 	}
 
-	private void detectCollisions(){
-		// if player hits pipe 1
-		if(pipeOneX <= playerX + (playerWidth/2) && pipeOneX + playerWidth >= playerX - (playerWidth/2)){
-			if (y + playerActualYPosition - (playerWidth/2) <=  y + pipeOneYGap || y + playerActualYPosition + (playerWidth/2) >=  y + pipeOneYGap + pipeHoleHeight){ die(); }
-			inPipeOne = true;
-		} else if (inPipeOne) { score += 1; inPipeOne = false; }
-		// if player hits pipe 2
-		if(pipeTwoX <= playerX + (playerWidth/2) && pipeTwoX + playerWidth >= playerX - (playerWidth/2)){
-			if (y + playerActualYPosition - (playerWidth/2) <=  y + pipeTwoYGap || y + playerActualYPosition + (playerWidth/2) >=  y + pipeTwoYGap + pipeHoleHeight){ die(); }
-			inPipeTwo = true;
-		} else if (inPipeTwo) { score += 1; inPipeTwo = false; }
-		// if player hits the ground
-		if (playerActualYPosition > height - (playerWidth/2)) { die(); }
-	}
-
-	private void jump(){
-		if(!gameStarted){
-			if (isPlayerDead){
-				if (System.currentTimeMillis() - deathTime >= 400) { shouldStart = true;}
-			} else {
-				shouldStart = true;
+	private void onFlap() {
+		if (!isStarted) {
+			if (isDead && (System.currentTimeMillis() - deathTime < RESTART_COOLDOWN_MS)) {
+				return;
 			}
+			startGame();
+		} else {
+			player.flap();
 		}
-		playerTargetYPosition = playerTargetYPosition - (gravity /3);
 	}
 
-	private void drawPlayer(NanoVGManager nvg, AccentColor currentColor){
-		if(!isPlayerDead) {
-			playerTargetYPosition = Math.min(height - 5, playerTargetYPosition + (gravity * deltaTime)) ;
-			playerActualYPosition = anim(playerActualYPosition, playerTargetYPosition, 10F, deltaTime);
-		}
-		nvg.drawGradientRoundedRect(playerX - (playerWidth/2), y + playerActualYPosition - (playerWidth/2), playerWidth, playerWidth, 3, currentColor.getColor1(), currentColor.getColor2());
-	}
-
-	private void drawPipes(NanoVGManager nvg){
-		// new pipes
-		if (pipeOneX < (x - pipeWidth)){
-			pipeOneX = x + width + pipeWidth;
-			pipeOneYGap = getNewPipeHeight();
-		}
-		if (pipeTwoX < (x - pipeWidth)){
-			pipeTwoX = x + width + pipeWidth;
-			pipeTwoYGap = getNewPipeHeight();
-		}
-		// move pipes
-		if (!isPlayerDead) {
-			pipeOneX = pipeOneX - (pipeSpeed * deltaTime);
-			pipeTwoX = pipeTwoX - (pipeSpeed * deltaTime);
-		}
-		// draw xd
-		nvg.drawRect(pipeOneX, y, pipeWidth, pipeOneYGap, new Color(75, 255, 158));
-		nvg.drawRect(pipeOneX, y + pipeOneYGap + pipeHoleHeight, pipeWidth, height - pipeOneYGap - pipeHoleHeight, new Color(75, 255, 158));
-
-		nvg.drawRect(pipeTwoX, y, pipeWidth, pipeTwoYGap, new Color(75, 255, 158));
-		nvg.drawRect(pipeTwoX, y + pipeTwoYGap + pipeHoleHeight, pipeWidth, height - pipeTwoYGap - pipeHoleHeight, new Color(75, 255, 158));
-	}
-
-	private void startGame(){
-		pipeOneX = x + width + pipeWidth;
-		pipeTwoX = x + width + (width /2) + pipeWidth;
-		pipeOneYGap = getNewPipeHeight();
-		pipeTwoYGap = getNewPipeHeight();
-		pipeSpeed = 100f;
+	private void startGame() {
+		float playableH = Math.max(120.0F, height - GROUND_HEIGHT);
+		pipes.reset(posX, width, playableH);
+		prevBest = bestScore;
 		score = 0;
-		playerX = x + 40;
-		playerTargetYPosition = height/2;
-		playerActualYPosition = height/2;
-		inPipeOne = false;
-		inPipeTwo = false;
-		isPlayerDead = false;
-		shouldStart = false;
-		gameStarted = true;
+		isNewBest = false;
+		player.resetStart(posX, width, playableH);
+		isDead = false;
+		isStarted = true;
+		lastFrameNanos = System.nanoTime();
 	}
-
 }
