@@ -18,35 +18,39 @@ package me.eldodebug.soar.management.nanovg;
  * https://github.com/Polyfrost/OneConfig/blob/develop-v0/LICENSE
  */
 
-import java.awt.Color;
-import java.io.File;
-import java.nio.FloatBuffer;
-import java.nio.IntBuffer;
-import java.util.HashMap;
-
+import me.eldodebug.soar.injection.interfaces.IFontRenderer;
+import me.eldodebug.soar.logger.GlideLogger;
+import me.eldodebug.soar.management.nanovg.asset.AssetManager;
+import me.eldodebug.soar.management.nanovg.font.Font;
+import me.eldodebug.soar.management.nanovg.font.FontManager;
 import me.eldodebug.soar.types.CircQueue;
 import me.eldodebug.soar.types.Rect;
 import me.eldodebug.soar.types.Size;
+import me.eldodebug.soar.utils.ColorUtils;
+import me.eldodebug.soar.utils.IOUtils;
+import me.eldodebug.soar.utils.MathUtils;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.util.ResourceLocation;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL2;
 import org.lwjgl.opengl.GL11;
-
-import me.eldodebug.soar.logger.GlideLogger;
-import me.eldodebug.soar.management.nanovg.asset.AssetManager;
-import me.eldodebug.soar.management.nanovg.font.Font;
-import me.eldodebug.soar.management.nanovg.font.FontManager;
-import me.eldodebug.soar.utils.ColorUtils;
-import me.eldodebug.soar.utils.MathUtils;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
-import net.minecraft.util.ResourceLocation;
 import org.lwjgl.system.MemoryUtil;
+
+import java.awt.*;
+import java.io.File;
+import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
 
 public class NanoVGManager {
 
     private final Minecraft mc = Minecraft.getMinecraft();
+    private final ResourceLocation glyphs = new ResourceLocation("font/glyph_sizes.bin");
+    private ByteBuffer glyphSizes;
+    private final byte[] glyphWidth = new byte[65536];
 
     private final FloatBuffer f4Buff = MemoryUtil.memAllocFloat(4);
     private final IntBuffer i1buff1 = MemoryUtil.memAllocInt(1);
@@ -72,6 +76,11 @@ public class NanoVGManager {
         fontManager.init(nvg);
 
         assetManager = new AssetManager();
+
+        glyphSizes = IOUtils.resourceToByteBuffer(glyphs);
+        for (int i = 0; i < glyphWidth.length; i++) {
+            glyphWidth[i] = glyphSizes.get();
+        }
     }
 
     public void destroy() {
@@ -651,6 +660,147 @@ public class NanoVGManager {
         return text + (isRemoved ? "..." : "");
     }
 
+    private int getUnicodeCharWidth(char c) {
+        if (c == '§') return -1;
+        if (c == ' ') return 4;
+
+        int entry = glyphWidth[c] & 0xFF;
+        if (entry == 0) return 0;
+
+        int left = entry >>> 4;
+        int right = entry & 0x0F;
+
+        if (right > 7) {
+            right = 15;
+            left = 0;
+        }
+
+        ++right;
+        return (right - left) / 2 + 1;
+    }
+
+    private int getCharWidth(char c, boolean unicodeFlag, int defaultWidth) {
+        if (c == '\u00A7') return -1;
+        if (c == ' ') return 4;
+
+        if (!unicodeFlag && c > 0 && defaultWidth >= 0) {
+            return defaultWidth;
+        }
+
+        return getUnicodeCharWidth(c);
+    }
+
+
+    public void drawVanillaText(String text, float posX, float posY, int color, float size, boolean italicStyle, boolean ascii) {
+        float x = posX;
+        float y = posY;
+
+        float scale = size / 8.0F;
+        float lineHeight = 9.0F * scale;
+        float italic = italicStyle ? scale : 0.0F;
+
+        float atlasScale = 0.5F * scale;
+        float patternSize = 128.0F * scale;
+
+        NVGColor tint = NVGColor.create();
+        NanoVG.nvgRGBA((byte) ((color >> 16) & 0xFF), (byte) ((color >> 8) & 0xFF), (byte) (color & 0xFF), (byte) ((color >> 24) & 0xFF), tint);
+
+        NVGPaint paint = getAvailablePaint();
+
+        ResourceLocation asciiLoc = new ResourceLocation("textures/font/ascii.png");
+
+        int asciiImage = -1;
+
+        if (ascii) {
+            if (!assetManager.loadImage(nvg, asciiLoc, NanoVG.NVG_IMAGE_NEAREST)) {
+                return;
+            }
+
+            asciiImage = assetManager.getImage(asciiLoc);
+        }
+
+        for (char c : text.toCharArray()) {
+            if (c == '\n') {
+                x = posX;
+                y += lineHeight;
+                continue;
+            }
+
+            if (c == '\r') continue;
+
+            if (c == '\u00A7' && text.length() > 1) {
+                continue;
+            }
+
+            if (c == ' ') {
+                x += 4.0F * scale;
+                continue;
+            }
+
+            if (ascii && c < 256) {
+                int index = c & 0xFF;
+
+                int cellX = (index % 16) * 8;
+                int cellY = (index / 16) * 8;
+
+                float glyphWidthPx = ((IFontRenderer) mc.fontRendererObj).charWidth()[index] * scale;
+                float glyphHeightPx = 7.99F * scale;
+
+                float patternX = x - cellX * scale;
+                float patternY = y - cellY * scale;
+
+                NanoVG.nvgBeginPath(nvg);
+
+                NanoVG.nvgImagePattern(nvg, patternX, patternY, 128.0F * scale, 128.0F * scale, 0.0F, asciiImage, 1.0F, paint);
+
+                paint.innerColor(tint);
+                paint.outerColor(tint);
+
+                NanoVG.nvgRect(nvg, x + italic, y, glyphWidthPx, glyphHeightPx);
+
+                NanoVG.nvgFillPaint(nvg, paint);
+                NanoVG.nvgFill(nvg);
+
+                x += ((IFontRenderer) mc.fontRendererObj).charWidth()[index] * scale;
+                continue;
+            }
+
+            UnicodeGlyph glyph = UnicodeGlyph.from(c, glyphWidth);
+            if (glyph == null) continue;
+
+            ResourceLocation loc = new ResourceLocation(String.format("textures/font/unicode_page_%02x.png", glyph.page));
+
+            if (!assetManager.loadImage(nvg, loc, NanoVG.NVG_IMAGE_NEAREST)) {
+                continue;
+            }
+
+            int image = assetManager.getImage(loc);
+
+            int cellX = (c % 16) * 16;
+            int cellY = ((c & 255) / 16) * 16;
+
+            int entry = glyphWidth[c] & 0xFF;
+            int left = entry >>> 4;
+
+            float patternX = x - (cellX + left) * atlasScale;
+            float patternY = y - cellY * atlasScale;
+
+            float glyphWidthPx = glyph.width * atlasScale;
+            float glyphHeightPx = 7.99F * scale;
+
+            NanoVG.nvgBeginPath(nvg);
+            NanoVG.nvgImagePattern(nvg, patternX, patternY, patternSize, patternSize, 0.0F, image, 1.0F, paint);
+            paint.innerColor(tint);
+            paint.outerColor(tint);
+            NanoVG.nvgRect(nvg, x + italic, y, glyphWidthPx, glyphHeightPx);
+            NanoVG.nvgFillPaint(nvg, paint);
+            NanoVG.nvgFill(nvg);
+
+            x += glyph.advance * scale;
+        }
+    }
+
+
     public void scale(float x, float y, float scale) {
         NanoVG.nvgTranslate(nvg, x, y);
         NanoVG.nvgScale(nvg, scale, scale);
@@ -893,5 +1043,49 @@ public class NanoVGManager {
 
     public long getContext() {
         return nvg;
+    }
+
+    static final class UnicodeGlyph {
+        public final int page;
+
+        public final float u0, v0;
+        public final float u1, v1;
+
+        public final float width;
+        public final float advance;
+
+        private UnicodeGlyph(int page, float u0, float v0, float u1, float v1, float width, float advance) {
+            this.page = page;
+            this.u0 = u0;
+            this.v0 = v0;
+            this.u1 = u1;
+            this.v1 = v1;
+            this.width = width;
+            this.advance = advance;
+        }
+
+        static UnicodeGlyph from(char c, byte[] glyphSizes) {
+            int entry = glyphSizes[c] & 0xFF;
+
+            if (entry == 0) {
+                return null;
+            }
+
+            int left = (entry >>> 4) & 0x0F;
+            int right = entry & 0x0F;
+
+            float f = left;
+            float f1 = right + 1.0F;
+
+            int cellX = (c % 16) * 16;
+            int cellY = ((c & 255) / 16) * 16;
+
+            float x = cellX + f;
+            float y = cellY;
+
+            float width = f1 - f - 0.02F;
+
+            return new UnicodeGlyph(c / 256, x / 256.0F, y / 256.0F, (x + width) / 256.0F, (y + 15.98F) / 256.0F, width, (f1 - f) / 2.0F + 1.0F);
+        }
     }
 }
