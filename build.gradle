@@ -68,6 +68,8 @@ configurations {
 dependencies {
     annotationProcessor('org.spongepowered:mixin:0.7.11-SNAPSHOT')
 
+    embed('com.github.GlideClient:discord-ipc:v1.0.0')
+
     // mixins
     embed('org.spongepowered:mixin:0.7.11-SNAPSHOT') {
         exclude module: 'launchwrapper'
@@ -110,6 +112,8 @@ tasks.named("processResources", ProcessResources).configure {
 
 shadowJar {
     configurations = [project.configurations.embed]
+
+    mergeServiceFiles()
 
     relocate 'oshi', 'com.glideclient.libs.oshi'
 
