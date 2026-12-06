@@ -51,7 +51,6 @@ public class AssetManager {
 		if(location == null) {
 			return false;
 		}
-
 		String key = location.getResourcePath();
 		if(!imageCache.containsKey(key)) {
 
@@ -71,9 +70,8 @@ public class AssetManager {
 				return false;
 			}
 
-			imageCache.put(location.getResourcePath(), new NVGAsset(NanoVG.nvgCreateImageRGBA(nvg, width[0], height[0], flags, buffer), width[0], height[0]));
 			try {
-				imageCache.put(key, new NVGAsset(NanoVG.nvgCreateImageRGBA(nvg, width[0], height[0], NanoVG.NVG_IMAGE_REPEATX | NanoVG.NVG_IMAGE_REPEATY | NanoVG.NVG_IMAGE_GENERATE_MIPMAPS, buffer), width[0], height[0]));
+				imageCache.put(key, new NVGAsset(NanoVG.nvgCreateImageRGBA(nvg, width[0], height[0], flags, buffer), width[0], height[0]));
 			} finally {
 				STBImage.stbi_image_free(buffer);
 			}

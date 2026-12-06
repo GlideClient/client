@@ -141,6 +141,10 @@ public class GamesCategory extends Category {
 		}
 	}
 	
+	public void exitCurrentScene() {
+		sceneAnimation.setDirection(Direction.FORWARDS);
+	}
+
 	public int getSceneX() {
 		return getX() + 15;
 	}

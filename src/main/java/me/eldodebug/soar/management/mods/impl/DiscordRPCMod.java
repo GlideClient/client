@@ -1,6 +1,6 @@
 package me.eldodebug.soar.management.mods.impl;
 
-import me.eldodebug.soar.discord.DiscordRPC;
+import com.glideclient.integrations.discord.RichPresence;
 import me.eldodebug.soar.management.language.TranslateText;
 import me.eldodebug.soar.management.mods.Mod;
 import me.eldodebug.soar.management.mods.ModCategory;
@@ -8,7 +8,7 @@ import me.eldodebug.soar.management.nanovg.font.Icons;
 
 public class DiscordRPCMod extends Mod {
 
-	private DiscordRPC discord = new DiscordRPC();
+	private final RichPresence richPresence = new RichPresence();
 	
 	public DiscordRPCMod() {
 		super(Icons.DISCORD, TranslateText.DISCORD_RPC, TranslateText.DISCORD_RPC_DESCRIPTION, ModCategory.OTHER, "", false);
@@ -17,14 +17,16 @@ public class DiscordRPCMod extends Mod {
 	@Override
 	public void onEnable() {
 		super.onEnable();
-		discord.start();
+		richPresence.start();
 	}
 	
 	@Override
 	public void onDisable() {
 		super.onDisable();
-		if(discord.isStarted()) {
-			discord.stop();
-		}
+		richPresence.stop();
+	}
+
+	public RichPresence getRichPresence() {
+		return richPresence;
 	}
 }

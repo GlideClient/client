@@ -234,7 +234,6 @@ public class BackgroundSelector extends GlideScreen {
                                 }
                             }
                         }
-
                         if (addedBG == null) return;
                         CustomBackground theAddedBG = addedBG;
 
